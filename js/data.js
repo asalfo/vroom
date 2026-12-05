@@ -5,7 +5,7 @@
  * Add one object to the VEHICLES list at the bottom of this file:
  *   id     unique word, no spaces
  *   cat    'work' | 'rescue' | 'city' | 'travel'  (or add a new one in CATEGORIES)
- *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket' | 'bell' | 'music' | 'sonar'
+ *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket' | 'bell' | 'music' | 'sonar' | 'hum' | 'burner'
  *   name   { es, fr, en }   es/fr WITH article ("el tractor"), en WITHOUT ("tractor")
  *   use    { es, fr, en }   one short sentence: what the vehicle does
  *   svg    the drawing, in a 400 x 300 box. Wrap each tappable part in
@@ -82,6 +82,10 @@ const PARTS = {
   icecream: { es: 'el helado', fr: 'la glace', en: 'ice cream' },
   periscope: { es: 'el periscopio', fr: 'le périscope', en: 'periscope' },
   propeller: { es: 'la hélice', fr: "l'hélice", en: 'propeller' },
+  cable: { es: 'el cable', fr: 'le câble', en: 'cable' },
+  envelope: { es: 'el globo', fr: "l'enveloppe", en: 'balloon' },
+  basket: { es: 'la cesta', fr: 'la nacelle', en: 'basket' },
+  ropes: { es: 'las cuerdas', fr: 'les cordes', en: 'ropes', pl: true },
 };
 
 // ---------- vehicles ----------
@@ -482,6 +486,39 @@ const VEHICLES = [
       G('window', C(230, 150, 18, '#888') + C(230, 150, 12, GLASS)) +
       G('nose', P('M280 120 Q330 124 362 150 Q330 176 280 180 Z', '#e0241b')) +
       `</g>`,
+  },
+  {
+    id: 'cablecar', cat: 'travel', sound: 'hum',
+    name: { es: 'el teleférico', fr: 'le téléphérique', en: 'cable car' },
+    use: {
+      es: 'El teleférico cuelga de un cable y sube a la gente hasta lo alto de la montaña.',
+      fr: 'Le téléphérique est accroché à un câble et monte les gens tout en haut de la montagne.',
+      en: 'The cable car hangs from a cable and carries people up to the top of the mountain.',
+    },
+    svg:
+      P('M0 300 L90 172 L160 238 L262 128 L400 300 Z', '#9ed38a') +
+      P('M262 128 L238 158 L251 153 L262 165 L274 151 L286 158 Z', '#fff') +
+      G('cable', L('M0 72 L400 30', 5) + `<path d="M0 72 L400 30" fill="none" stroke="rgba(255,255,255,0.01)" stroke-width="30"/>` +
+        L('M201 52 L201 108', 6) + C(189, 52, 9, '#555') + C(213, 50, 9, '#555')) +
+      G('cabin', R(150, 102, 102, 12, '#333', 4) + R(140, 110, 122, 112, '#e0241b', 18) + R(140, 190, 122, 10, '#fff', 0)) +
+      G('window', R(154, 124, 42, 50, GLASS, 6) + R(206, 124, 42, 50, GLASS, 6)),
+  },
+  {
+    id: 'balloon', cat: 'travel', sound: 'burner',
+    name: { es: 'el globo aerostático', fr: 'la montgolfière', en: 'hot air balloon' },
+    use: {
+      es: 'El globo aerostático sube al cielo con aire caliente y flota con el viento.',
+      fr: "La montgolfière monte dans le ciel avec de l'air chaud et flotte avec le vent.",
+      en: 'The hot air balloon rises into the sky with hot air and floats with the wind.',
+    },
+    svg:
+      C(60, 90, 22, '#fff') + C(85, 82, 26, '#fff') + C(108, 92, 20, '#fff') +
+      C(300, 220, 18, '#fff') + C(322, 212, 22, '#fff') + C(344, 222, 16, '#fff') +
+      G('envelope', P('M200 18 C104 18 104 140 170 186 L230 186 C296 140 296 18 200 18 Z', '#e63b2e') +
+        P('M200 18 C164 18 158 140 184 186 L216 186 C242 140 236 18 200 18 Z', '#ffd400')) +
+      G('ropes', L('M172 186 L180 236 M228 186 L220 236 M192 186 L194 236 M208 186 L206 236', 3)) +
+      G('flame', P('M190 214 Q200 186 210 214 Q200 224 190 214 Z', '#ff8a00')) +
+      G('basket', R(170, 234, 60, 42, '#b5763a', 6) + L('M170 248 L230 248 M170 262 L230 262 M190 234 L190 276 M210 234 L210 276', 3)),
   },
   {
     id: 'submarine', cat: 'travel', sound: 'sonar',

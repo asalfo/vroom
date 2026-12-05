@@ -169,6 +169,23 @@ const Sound = (() => {
         const o = osc('sine', 1400, g); o.start(t + s); o.stop(t + s + 1.2);
       });
     },
+    hum() { // cable car: electric hum with a gentle wobble
+      const t = ac().currentTime, d = 2.0, g = out(0);
+      fade(g, t, d, 0.25);
+      const lp = filter('lowpass', 600, g);
+      const o = osc('sawtooth', 110, lp);
+      const lfoG = ctx.createGain(); lfoG.gain.value = 6; lfoG.connect(o.frequency);
+      const lfo = osc('sine', 3, lfoG);
+      [o, lfo].forEach((x) => { x.start(t); x.stop(t + d); });
+    },
+    burner() { // hot air balloon burner: whoooosh
+      const t = ac().currentTime;
+      [0, 1.1].forEach((s) => {
+        const g = out(0); fade(g, t + s, 0.9, 0.5);
+        const bp = filter('bandpass', 500, g); bp.Q.value = 0.6;
+        noise(bp, 0.9).start(t + s);
+      });
+    },
     pop() { // piece snaps in place
       const t = ac().currentTime, g = out(0); fade(g, t, 0.15, 0.3);
       const o = osc('sine', 500, g); o.frequency.exponentialRampToValueAtTime(1100, t + 0.12);
