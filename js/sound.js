@@ -139,6 +139,18 @@ const Sound = (() => {
       noise(lp, d).start(t);
       const o = osc('sawtooth', 40, filter('lowpass', 200, g)); o.start(t); o.stop(t + d);
     },
+    bell() { // tram bell: ding ding
+      const t = ac().currentTime;
+      [0, 0.45].forEach((s) => {
+        [1320, 2640, 3960].forEach((f, i) => {
+          const g = out(0);
+          g.gain.setValueAtTime(0.0001, t + s);
+          g.gain.exponentialRampToValueAtTime(0.25 / (i + 1), t + s + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + s + 0.9);
+          const o = osc('sine', f, g); o.start(t + s); o.stop(t + s + 0.9);
+        });
+      });
+    },
     pop() { // piece snaps in place
       const t = ac().currentTime, g = out(0); fade(g, t, 0.15, 0.3);
       const o = osc('sine', 500, g); o.frequency.exponentialRampToValueAtTime(1100, t + 0.12);

@@ -5,7 +5,7 @@
  * Add one object to the VEHICLES list at the bottom of this file:
  *   id     unique word, no spaces
  *   cat    'work' | 'rescue' | 'city' | 'travel'  (or add a new one in CATEGORIES)
- *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket'
+ *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket' | 'bell'
  *   name   { es, fr, en }   es/fr WITH article ("el tractor"), en WITHOUT ("tractor")
  *   use    { es, fr, en }   one short sentence: what the vehicle does
  *   svg    the drawing, in a 400 x 300 box. Wrap each tappable part in
@@ -75,6 +75,9 @@ const PARTS = {
   nose: { es: 'la punta', fr: 'la pointe', en: 'nose' },
   fins: { es: 'las aletas', fr: 'les ailerons', en: 'fins', pl: true },
   flame: { es: 'las llamas', fr: 'les flammes', en: 'flames', pl: true },
+  pantograph: { es: 'el pantógrafo', fr: 'le pantographe', en: 'pantograph' },
+  reel: { es: 'el molinete', fr: 'le rabatteur', en: 'reel' },
+  pipe: { es: 'el tubo', fr: 'le tube', en: 'pipe' },
 };
 
 // ---------- vehicles ----------
@@ -178,6 +181,22 @@ const VEHICLES = [
       G('engine', R(80, 150, 185, 62, '#f5b800', 10)) +
       G('cabin', R(118, 62, 105, 12, '#f5b800', 4) + R(124, 74, 9, 78, '#555', 2) + R(208, 74, 9, 78, '#555', 2) + R(150, 118, 40, 32, '#333', 6)) +
       G('wheel', W(115, 222, 45)),
+  },
+  {
+    id: 'combine', cat: 'work', sound: 'engine',
+    name: { es: 'la cosechadora', fr: 'la moissonneuse-batteuse', en: 'combine harvester' },
+    use: {
+      es: 'La cosechadora corta el trigo en el campo y guarda los granos para hacer pan.',
+      fr: 'La moissonneuse-batteuse coupe le blé dans les champs et garde les grains pour faire du pain.',
+      en: 'The combine harvester cuts the wheat in the field and keeps the grain to make bread.',
+    },
+    svg:
+      G('pipe', P('M88 110 L20 64 L30 50 L100 96 Z', '#3a9d23') + R(8, 46, 24, 18, '#555', 3)) +
+      R(290, 192, 40, 14, '#555', 3) +
+      R(55, 95, 250, 125, '#3a9d23', 12) + R(55, 150, 250, 10, '#f5c400', 0) +
+      G('cabin', R(205, 40, 85, 58, '#3a9d23', 8) + R(215, 50, 65, 40, GLASS)) +
+      G('reel', R(320, 205, 72, 36, '#f5c400', 6) + C(356, 172, 30, '#f5c400') + L('M356 142 L356 202 M326 172 L386 172 M335 151 L377 193 M377 151 L335 193', 4) + C(356, 172, 6, '#555')) +
+      G('wheel', W(95, 235, 32) + W(245, 218, 50)),
   },
   {
     id: 'forklift', cat: 'work', sound: 'beep',
@@ -327,6 +346,39 @@ const VEHICLES = [
       G('seat', P('M100 148 Q140 135 178 142 L176 158 Q138 156 104 162 Z', '#333')) +
       G('handlebar', L('M262 160 L288 100 L318 92', 9, '#333')) +
       G('headlight', C(300, 126, 11, '#ffe066')),
+  },
+  {
+    id: 'quad', cat: 'city', sound: 'moto',
+    name: { es: 'el quad', fr: 'le quad', en: 'quad bike' },
+    use: {
+      es: 'El quad tiene cuatro ruedas grandes y va por el barro y la arena. ¡Ponte el casco!',
+      fr: 'Le quad a quatre grosses roues et roule dans la boue et le sable. Mets ton casque !',
+      en: 'The quad bike has four big wheels and drives through mud and sand. Wear a helmet!',
+    },
+    svg:
+      G('engine', R(160, 160, 80, 36, '#8a8a8a', 8)) +
+      G('wheel', W(95, 215, 48) + W(305, 215, 48)) +
+      P('M38 192 Q48 140 110 138 L170 138 L178 160 L222 160 L232 138 L300 138 Q356 140 364 192 L330 192 Q320 160 305 160 Q285 160 278 192 L125 192 Q118 160 95 160 Q72 160 68 192 Z', '#e63b2e') +
+      G('seat', P('M150 128 Q192 114 240 124 L238 140 L152 140 Z', '#333')) +
+      G('handlebar', L('M262 138 L276 94 L304 90', 9, '#333')) +
+      G('headlight', C(346, 158, 10, '#ffe066')),
+  },
+  {
+    id: 'tram', cat: 'city', sound: 'bell',
+    name: { es: 'el tranvía', fr: 'le tramway', en: 'tram' },
+    use: {
+      es: 'El tranvía va por las vías de la ciudad y funciona con electricidad. ¡Tilín, tilín!',
+      fr: "Le tramway roule sur des rails dans la ville et marche à l'électricité. Ding ding !",
+      en: 'The tram rides on rails through the city and runs on electricity. Ding ding!',
+    },
+    svg:
+      L('M0 38 L400 38', 2, '#555') +
+      G('pantograph', L('M170 92 L200 58 L230 92 M200 58 L200 44', 5) + R(172, 38, 56, 7, '#333', 2)) +
+      G('rails', [12, 57, 102, 147, 192, 237, 282, 327, 372].map((x) => R(x - 11, 262, 22, 12, '#5a3b1f', 2)).join('') + R(0, 254, 400, 9, '#7a5230', 2)) +
+      G('wheel', W(70, 234, 19) + W(115, 234, 19) + W(285, 234, 19) + W(330, 234, 19)) +
+      P('M15 218 L15 112 Q15 92 38 92 L330 92 Q386 98 388 160 L388 218 Z', '#2fa84f') + R(15, 180, 373, 12, '#fff', 0) +
+      G('window', [32, 90, 222, 280].map((x) => R(x, 108, 48, 46, GLASS, 5)).join('') + P('M340 108 Q376 114 378 158 L340 158 Z', GLASS)) +
+      G('door', R(152, 106, 54, 108, GLASS, 5) + L('M179 106 L179 214', 3)),
   },
   {
     id: 'train', cat: 'travel', sound: 'train',
