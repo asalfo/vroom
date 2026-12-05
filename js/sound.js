@@ -186,6 +186,28 @@ const Sound = (() => {
         noise(bp, 0.9).start(t + s);
       });
     },
+    ring() { // bicycle bell: ring ring
+      const t = ac().currentTime;
+      [0, 0.5].forEach((s) => {
+        const g = out(0);
+        g.gain.setValueAtTime(0.0001, t + s);
+        g.gain.exponentialRampToValueAtTime(0.2, t + s + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + s + 0.45);
+        const am = ctx.createGain(); am.gain.value = 0.5; am.connect(g);
+        const lfoG = ctx.createGain(); lfoG.gain.value = 0.5; lfoG.connect(am.gain);
+        const lfo = osc('square', 28, lfoG);
+        const o1 = osc('sine', 2100, am), o2 = osc('sine', 2730, am);
+        [lfo, o1, o2].forEach((x) => { x.start(t + s); x.stop(t + s + 0.45); });
+      });
+    },
+    whoosh() { // kick scooter rolling past
+      const t = ac().currentTime, d = 1.0, g = out(0);
+      fade(g, t, d, 0.35);
+      const bp = filter('bandpass', 700, g); bp.Q.value = 1.2;
+      bp.frequency.exponentialRampToValueAtTime(2200, t + 0.5);
+      bp.frequency.exponentialRampToValueAtTime(600, t + d);
+      noise(bp, d).start(t);
+    },
     pop() { // piece snaps in place
       const t = ac().currentTime, g = out(0); fade(g, t, 0.15, 0.3);
       const o = osc('sine', 500, g); o.frequency.exponentialRampToValueAtTime(1100, t + 0.12);

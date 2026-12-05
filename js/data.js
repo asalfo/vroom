@@ -5,7 +5,7 @@
  * Add one object to the VEHICLES list at the bottom of this file:
  *   id     unique word, no spaces
  *   cat    'work' | 'rescue' | 'city' | 'travel'  (or add a new one in CATEGORIES)
- *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket' | 'bell' | 'music' | 'sonar' | 'hum' | 'burner'
+ *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket' | 'bell' | 'music' | 'sonar' | 'hum' | 'burner' | 'ring' | 'whoosh'
  *   name   { es, fr, en }   es/fr WITH article ("el tractor"), en WITHOUT ("tractor")
  *   use    { es, fr, en }   one short sentence: what the vehicle does
  *   svg    the drawing, in a 400 x 300 box. Wrap each tappable part in
@@ -27,6 +27,12 @@ const cab = (x, color) =>
   P(`M${x} 120 L${x + 60} 120 L${x + 90} 170 L${x + 90} 230 L${x} 230 Z`, color) +
   P(`M${x + 12} 132 L${x + 55} 132 L${x + 75} 170 L${x + 12} 170 Z`, GLASS) +
   C(x + 82, 200, 6, '#ffe066');
+const spokeWheel = (cx, cy, r) =>
+  C(cx, cy, r, '#2d2d2d') + C(cx, cy, r - 8, '#f7f7f7') +
+  L([0, 30, 60, 90, 120, 150].map((a) => {
+    const dx = Math.cos((a * Math.PI) / 180) * (r - 8), dy = Math.sin((a * Math.PI) / 180) * (r - 8);
+    return `M${(cx - dx).toFixed(1)} ${(cy - dy).toFixed(1)} L${(cx + dx).toFixed(1)} ${(cy + dy).toFixed(1)}`;
+  }).join(' '), 2, '#999') + C(cx, cy, 7, '#777');
 const rollers = (xs, y) => xs.map((x) => C(x, y, 14, '#888')).join('');
 
 // ---------- categories ----------
@@ -87,6 +93,8 @@ const PARTS = {
   basket: { es: 'la cesta', fr: 'la nacelle', en: 'basket' },
   ropes: { es: 'las cuerdas', fr: 'les cordes', en: 'ropes', pl: true },
   sign: { es: 'el cartel', fr: "l'enseigne", en: 'taxi sign' },
+  deck: { es: 'la plataforma', fr: 'le plateau', en: 'deck' },
+  pedals: { es: 'los pedales', fr: 'les pédales', en: 'pedals', pl: true },
 };
 
 // ---------- vehicles ----------
@@ -222,6 +230,25 @@ const VEHICLES = [
       G('cabin', R(205, 40, 85, 58, '#3a9d23', 8) + R(215, 50, 65, 40, GLASS)) +
       G('reel', R(320, 205, 72, 36, '#f5c400', 6) + C(356, 172, 30, '#f5c400') + L('M356 142 L356 202 M326 172 L386 172 M335 151 L377 193 M377 151 L335 193', 4) + C(356, 172, 6, '#555')) +
       G('wheel', W(95, 235, 32) + W(245, 218, 50)),
+  },
+  {
+    id: 'snowplow', cat: 'work', sound: 'engine',
+    name: { es: 'la quitanieves', fr: 'le chasse-neige', en: 'snowplow' },
+    use: {
+      es: 'La quitanieves empuja la nieve con su pala para que los coches puedan pasar.',
+      fr: 'Le chasse-neige pousse la neige avec sa lame pour que les voitures puissent passer.',
+      en: 'The snowplow pushes the snow away with its blade so the cars can drive.',
+    },
+    svg:
+      `<rect width="400" height="300" fill="#d6ecff" stroke="none"/>` +
+      [[40, 40], [120, 70], [210, 30], [300, 60], [370, 100], [70, 110]].map(([x, y]) => C(x, y, 5, '#fff')).join('') +
+      R(35, 210, 300, 18, '#555', 4) +
+      R(40, 130, 200, 85, '#ff8a00', 8) + L('M60 150 L220 150 M60 170 L220 170', 3) +
+      G('cabin', cab(240, '#ff8a00')) +
+      G('siren', R(254, 104, 40, 15, '#ffcc00', 5)) +
+      G('blade', R(322, 196, 30, 12, '#555', 4) + P('M345 148 Q382 200 345 252 L374 252 Q400 200 374 148 Z', '#f5c400') + L('M352 165 L376 165 M356 200 L388 200 M352 235 L376 235', 3)) +
+      G('wheel', W(90, 238, 30) + W(165, 238, 30) + W(290, 238, 30)) +
+      P('M0 258 Q100 246 200 258 T400 258 L400 300 L0 300 Z', '#fff'),
   },
   {
     id: 'forklift', cat: 'work', sound: 'beep',
@@ -403,6 +430,34 @@ const VEHICLES = [
       G('seat', P('M100 148 Q140 135 178 142 L176 158 Q138 156 104 162 Z', '#333')) +
       G('handlebar', L('M262 160 L288 100 L318 92', 9, '#333')) +
       G('headlight', C(300, 126, 11, '#ffe066')),
+  },
+  {
+    id: 'bicycle', cat: 'city', sound: 'ring',
+    name: { es: 'la bicicleta', fr: 'le vélo', en: 'bicycle' },
+    use: {
+      es: 'La bicicleta anda cuando pedaleas con los pies. ¡Ring, ring!',
+      fr: 'Le vélo avance quand tu pédales avec tes pieds. Dring dring !',
+      en: 'The bicycle moves when you push the pedals with your feet. Ring ring!',
+    },
+    svg:
+      G('wheel', spokeWheel(100, 205, 62) + spokeWheel(300, 205, 62)) +
+      L('M100 205 L200 205 L163 115 Z M163 115 L268 115 L200 205 M268 115 L300 205', 8, '#2f7fd6') +
+      G('seat', L('M163 115 L160 100', 7, '#555') + P('M136 92 L184 90 L180 104 L142 104 Z', '#333')) +
+      G('handlebar', L('M268 115 L274 82 L300 78', 8, '#333')) +
+      G('pedals', C(200, 205, 14, '#888') + L('M200 205 L214 236', 6) + R(202, 232, 26, 8, '#333', 3)),
+  },
+  {
+    id: 'kickscooter', cat: 'city', sound: 'whoosh',
+    name: { es: 'el patinete', fr: 'la trottinette', en: 'kick scooter' },
+    use: {
+      es: 'El patinete anda cuando empujas el suelo con un pie. ¡Agárrate fuerte!',
+      fr: 'La trottinette avance quand tu pousses le sol avec un pied. Tiens bien le guidon !',
+      en: 'The kick scooter moves when you push the ground with one foot. Hold on tight!',
+    },
+    svg:
+      G('handlebar', L('M320 238 L296 80', 10, '#555') + L('M268 74 L324 84', 11, '#333')) +
+      G('deck', R(70, 212, 220, 18, '#e63b2e', 8) + L('M288 221 L316 221', 8, '#555')) +
+      G('wheel', W(84, 240, 24) + W(320, 240, 24)),
   },
   {
     id: 'scooter', cat: 'city', sound: 'moto',
