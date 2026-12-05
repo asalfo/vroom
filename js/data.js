@@ -1,0 +1,359 @@
+/* Vroom! — vehicle data.
+ *
+ * HOW TO ADD A VEHICLE
+ * --------------------
+ * Add one object to the VEHICLES list at the bottom of this file:
+ *   id     unique word, no spaces
+ *   cat    'work' | 'rescue' | 'city' | 'travel'  (or add a new one in CATEGORIES)
+ *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat'
+ *   name   { es, fr, en }   es/fr WITH article ("el tractor"), en WITHOUT ("tractor")
+ *   use    { es, fr, en }   one short sentence: what the vehicle does
+ *   svg    the drawing, in a 400 x 300 box. Wrap each tappable part in
+ *          G('partKey', ...) — partKey must exist in PARTS (add it there if new).
+ * The games (discover, puzzle, quiz, find-the-part) pick it up automatically.
+ */
+
+// ---------- drawing helpers ----------
+const GLASS = '#bfe9ff';
+const T = 'rgba(255,255,255,0.01)'; // "invisible but tappable" fill
+const R = (x, y, w, h, f, rx = 6) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"/>`;
+const C = (cx, cy, r, f) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}"/>`;
+const E = (cx, cy, rx, ry, f, t = '') => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${f}"${t ? ` transform="${t}"` : ''}/>`;
+const P = (d, f) => `<path d="${d}" fill="${f}"/>`;
+const L = (d, w = 4, c = '#2b2b2b') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+const G = (part, inner) => `<g class="part" data-part="${part}">${inner}</g>`;
+const W = (cx, cy, r, hub = '#c9c9c9') => C(cx, cy, r, '#2d2d2d') + C(cx, cy, r * 0.55, hub) + C(cx, cy, r * 0.18, '#777');
+const cab = (x, color) =>
+  P(`M${x} 120 L${x + 60} 120 L${x + 90} 170 L${x + 90} 230 L${x} 230 Z`, color) +
+  P(`M${x + 12} 132 L${x + 55} 132 L${x + 75} 170 L${x + 12} 170 Z`, GLASS) +
+  C(x + 82, 200, 6, '#ffe066');
+const rollers = (xs, y) => xs.map((x) => C(x, y, 14, '#888')).join('');
+
+// ---------- categories ----------
+const CATEGORIES = [
+  { id: 'all', icon: '⭐', name: { es: 'Todos', fr: 'Tous', en: 'All' } },
+  { id: 'work', icon: '🚜', name: { es: 'Obras', fr: 'Chantier', en: 'Work' } },
+  { id: 'rescue', icon: '🚒', name: { es: 'Rescate', fr: 'Secours', en: 'Rescue' } },
+  { id: 'city', icon: '🚗', name: { es: 'Ciudad', fr: 'Ville', en: 'City' } },
+  { id: 'travel', icon: '✈️', name: { es: 'Viajes', fr: 'Voyage', en: 'Travel' } },
+];
+
+// ---------- parts dictionary ---------- (pl: plural → "where ARE the …")
+const PARTS = {
+  wheel: { es: 'las ruedas', fr: 'les roues', en: 'wheels', pl: true },
+  cabin: { es: 'la cabina', fr: 'la cabine', en: 'cabin' },
+  engine: { es: 'el motor', fr: 'le moteur', en: 'engine' },
+  exhaust: { es: 'el tubo de escape', fr: "le pot d'échappement", en: 'exhaust pipe' },
+  tracks: { es: 'las orugas', fr: 'les chenilles', en: 'tracks', pl: true },
+  arm: { es: 'el brazo', fr: 'le bras', en: 'arm' },
+  bucket: { es: 'la cuchara', fr: 'le godet', en: 'bucket' },
+  blade: { es: 'la pala', fr: 'la lame', en: 'blade' },
+  bed: { es: 'la caja', fr: 'la benne', en: 'dump bed' },
+  drum: { es: 'el bombo', fr: 'la toupie', en: 'drum' },
+  boom: { es: 'la pluma', fr: 'la flèche', en: 'boom' },
+  hook: { es: 'el gancho', fr: 'le crochet', en: 'hook' },
+  roller: { es: 'el rodillo', fr: 'le rouleau', en: 'roller' },
+  ladder: { es: 'la escalera', fr: "l'échelle", en: 'ladder' },
+  hose: { es: 'la manguera', fr: 'le tuyau', en: 'hose' },
+  siren: { es: 'la sirena', fr: 'la sirène', en: 'siren' },
+  window: { es: 'las ventanillas', fr: 'les vitres', en: 'windows', pl: true },
+  door: { es: 'la puerta', fr: 'la porte', en: 'door' },
+  headlight: { es: 'el faro', fr: 'le phare', en: 'headlight' },
+  container: { es: 'el contenedor', fr: 'le caisson', en: 'container' },
+  bin: { es: 'el cubo de basura', fr: 'la poubelle', en: 'trash bin' },
+  seat: { es: 'el asiento', fr: 'la selle', en: 'seat' },
+  handlebar: { es: 'el manillar', fr: 'le guidon', en: 'handlebar' },
+  chimney: { es: 'la chimenea', fr: 'la cheminée', en: 'chimney' },
+  rails: { es: 'las vías', fr: 'les rails', en: 'rails', pl: true },
+  wing: { es: 'el ala', fr: "l'aile", en: 'wing' },
+  tail: { es: 'la cola', fr: 'la queue', en: 'tail' },
+  rotor: { es: 'la hélice', fr: "l'hélice", en: 'rotor' },
+  skids: { es: 'los patines', fr: 'les patins', en: 'skids', pl: true },
+  hull: { es: 'el casco', fr: 'la coque', en: 'hull' },
+};
+
+// ---------- vehicles ----------
+const VEHICLES = [
+  {
+    id: 'tractor', cat: 'work', sound: 'engine',
+    name: { es: 'el tractor', fr: 'le tracteur', en: 'tractor' },
+    use: {
+      es: 'El tractor trabaja en la granja. Tira de cosas pesadas y ayuda a sembrar.',
+      fr: 'Le tracteur travaille à la ferme. Il tire des choses lourdes et aide à planter.',
+      en: 'The tractor works on the farm. It pulls heavy things and helps plant food.',
+    },
+    svg:
+      G('cabin', R(70, 55, 105, 135, '#3a9d23', 10) + R(86, 70, 72, 62, GLASS)) +
+      G('engine', R(165, 130, 140, 70, '#3a9d23', 12) + L('M185 152 L285 152 M185 166 L285 166 M185 180 L285 180', 3)) +
+      G('exhaust', R(255, 75, 14, 58, '#555', 4) + R(251, 68, 22, 10, '#333', 3)) +
+      G('wheel', W(120, 205, 65, '#f5c400') + W(275, 228, 42, '#f5c400')),
+  },
+  {
+    id: 'excavator', cat: 'work', sound: 'engine',
+    name: { es: 'la excavadora', fr: 'la pelleteuse', en: 'excavator' },
+    use: {
+      es: 'La excavadora cava agujeros grandes con su cuchara.',
+      fr: 'La pelleteuse creuse de grands trous avec son godet.',
+      en: 'The excavator digs big holes with its bucket.',
+    },
+    svg:
+      G('tracks', R(35, 212, 240, 52, '#3d3d3d', 26) + rollers([65, 115, 165, 215, 248], 238)) +
+      G('cabin', R(55, 165, 200, 50, '#f5b800', 8) + R(70, 95, 95, 75, '#f5b800', 10) + R(83, 108, 60, 48, GLASS)) +
+      G('arm', L('M225 155 L292 78', 7, '#888') + P('M200 180 L228 168 L318 62 L296 46 Z', '#f5b800') + P('M296 46 L320 62 L352 150 L330 158 Z', '#f5b800') + C(308, 54, 8, '#555')) +
+      G('bucket', P('M322 148 L378 150 L372 198 L342 208 L318 182 Z', '#7a7a7a')),
+  },
+  {
+    id: 'bulldozer', cat: 'work', sound: 'engine',
+    name: { es: 'el bulldozer', fr: 'le bulldozer', en: 'bulldozer' },
+    use: {
+      es: 'El bulldozer empuja tierra y piedras con su gran pala.',
+      fr: 'Le bulldozer pousse la terre et les cailloux avec sa grande lame.',
+      en: 'The bulldozer pushes dirt and rocks with its big blade.',
+    },
+    svg:
+      G('tracks', R(60, 212, 220, 52, '#3d3d3d', 26) + rollers([90, 140, 190, 248], 238)) +
+      G('cabin', R(80, 150, 180, 64, '#f5b800', 8) + R(105, 78, 95, 74, '#f5b800', 10) + R(118, 90, 68, 46, GLASS) + R(225, 105, 12, 46, '#555', 3)) +
+      G('blade', R(255, 188, 55, 14, '#555', 4) + P('M300 130 Q338 198 300 266 L332 266 Q362 198 332 130 Z', '#e09a00')),
+  },
+  {
+    id: 'dumptruck', cat: 'work', sound: 'engine',
+    name: { es: 'el camión volquete', fr: 'le camion-benne', en: 'dump truck' },
+    use: {
+      es: 'El camión volquete lleva arena y piedras, y luego las vacía.',
+      fr: 'Le camion-benne transporte du sable et des cailloux, puis il les vide.',
+      en: 'The dump truck carries sand and stones, then tips them out. Whoosh!',
+    },
+    svg:
+      R(38, 210, 330, 20, '#555', 4) +
+      G('bed', P('M60 100 Q150 45 245 100 Z', '#c8a165') + P('M38 100 L262 100 L250 212 L52 212 Z', '#f5b800') + L('M62 135 L250 135 M60 170 L252 170', 3)) +
+      G('cabin', cab(268, '#e63b2e')) +
+      G('wheel', W(95, 238, 32) + W(170, 238, 32) + W(318, 238, 32)),
+  },
+  {
+    id: 'mixer', cat: 'work', sound: 'engine',
+    name: { es: 'la hormigonera', fr: 'la bétonnière', en: 'cement mixer' },
+    use: {
+      es: 'La hormigonera gira y gira su bombo para hacer hormigón para los edificios.',
+      fr: 'La bétonnière tourne et tourne sa toupie pour faire du béton pour les maisons.',
+      en: 'The cement mixer turns and turns its drum to make concrete for buildings.',
+    },
+    svg:
+      R(38, 210, 330, 20, '#555', 4) +
+      G('drum', E(150, 150, 112, 62, '#f08a24', 'rotate(-12 150 150)') + L('M80 118 Q118 160 108 202 M135 100 Q172 148 162 204 M192 92 Q226 138 220 192', 6, '#fff')) +
+      G('cabin', cab(268, '#2f7fd6')) +
+      G('wheel', W(95, 238, 32) + W(170, 238, 32) + W(318, 238, 32)),
+  },
+  {
+    id: 'crane', cat: 'work', sound: 'engine',
+    name: { es: 'la grúa', fr: 'la grue', en: 'crane' },
+    use: {
+      es: 'La grúa levanta cosas muy pesadas, muy alto, con su gancho.',
+      fr: 'La grue soulève des choses très lourdes, très haut, avec son crochet.',
+      en: 'The crane lifts very heavy things up high with its hook.',
+    },
+    svg:
+      R(30, 188, 330, 40, '#f5b800', 6) +
+      P('M285 188 L285 148 L328 148 L352 188 Z', '#f5b800') + P('M294 156 L322 156 L338 182 L294 182 Z', GLASS) +
+      G('boom', L('M150 190 L215 128', 9, '#888') + P('M105 192 L138 192 L348 42 L330 24 Z', '#f5b800')) +
+      G('hook', L('M340 36 L340 128', 3) + R(328, 126, 24, 16, '#e0241b', 4) + L('M340 142 L340 155 Q340 172 326 170 Q316 168 318 158', 6)) +
+      G('cabin', R(55, 140, 70, 50, '#f5b800', 8) + R(67, 150, 46, 30, GLASS, 5)) +
+      G('wheel', W(80, 240, 28) + W(150, 240, 28) + W(240, 240, 28) + W(310, 240, 28)),
+  },
+  {
+    id: 'roller', cat: 'work', sound: 'engine',
+    name: { es: 'la apisonadora', fr: 'le rouleau compresseur', en: 'road roller' },
+    use: {
+      es: 'La apisonadora aplasta la carretera para dejarla lisa y plana.',
+      fr: 'Le rouleau compresseur écrase la route pour la rendre plate et lisse.',
+      en: 'The road roller squashes the road to make it flat and smooth.',
+    },
+    svg:
+      G('roller', C(305, 215, 52, '#8a8a8a') + C(305, 215, 14, '#555')) +
+      P('M255 158 L330 158 L330 215 L316 215 L316 172 L255 172 Z', '#555') +
+      G('engine', R(80, 150, 185, 62, '#f5b800', 10)) +
+      G('cabin', R(118, 62, 105, 12, '#f5b800', 4) + R(124, 74, 9, 78, '#555', 2) + R(208, 74, 9, 78, '#555', 2) + R(150, 118, 40, 32, '#333', 6)) +
+      G('wheel', W(115, 222, 45)),
+  },
+  {
+    id: 'firetruck', cat: 'rescue', sound: 'siren',
+    name: { es: 'el camión de bomberos', fr: 'le camion de pompiers', en: 'fire truck' },
+    use: {
+      es: 'Los bomberos usan el camión de bomberos para apagar el fuego con agua.',
+      fr: "Les pompiers utilisent le camion de pompiers pour éteindre le feu avec de l'eau.",
+      en: 'Firefighters drive the fire truck to put out fires with water.',
+    },
+    svg:
+      R(35, 130, 255, 100, '#e0241b', 8) + R(35, 198, 255, 10, '#fff', 0) +
+      G('cabin', P('M290 105 L338 105 L370 160 L370 230 L290 230 Z', '#e0241b') + P('M302 117 L332 117 L355 160 L302 160 Z', GLASS)) +
+      G('ladder', R(45, 92, 250, 10, '#d9d9d9', 3) + R(45, 115, 250, 10, '#d9d9d9', 3) + [65, 95, 125, 155, 185, 215, 245, 275].map((x) => R(x, 100, 8, 17, '#d9d9d9', 2)).join('')) +
+      G('siren', R(300, 90, 36, 15, '#3aa0ff', 5)) +
+      G('hose', C(110, 165, 26, '#f3d04a') + C(110, 165, 16, '#f3d04a') + C(110, 165, 7, '#555')) +
+      G('wheel', W(90, 235, 30) + W(170, 235, 30) + W(325, 235, 30)),
+  },
+  {
+    id: 'police', cat: 'rescue', sound: 'police',
+    name: { es: 'el coche de policía', fr: 'la voiture de police', en: 'police car' },
+    use: {
+      es: 'Los policías usan el coche de policía para ayudar y proteger a la gente.',
+      fr: 'Les policiers utilisent la voiture de police pour aider et protéger les gens.',
+      en: 'Police officers drive the police car to help people and keep them safe.',
+    },
+    svg:
+      P('M28 225 L28 182 Q30 160 70 157 L135 150 L170 108 L268 108 L305 150 L355 158 Q380 165 380 190 L380 225 Z', '#fff') +
+      R(30, 182, 348, 16, '#2350c4', 0) +
+      G('window', P('M176 118 L214 118 L214 150 L146 150 Z', GLASS) + P('M224 118 L262 118 L292 150 L224 150 Z', GLASS)) +
+      G('door', R(150, 152, 72, 68, T, 4) + R(200, 165, 14, 5, '#555', 2)) +
+      G('siren', R(195, 90, 26, 18, '#e0241b', 4) + R(221, 90, 26, 18, '#2350c4', 4)) +
+      G('headlight', E(368, 176, 10, 7, '#ffe066')) +
+      G('wheel', W(100, 225, 32) + W(300, 225, 32)),
+  },
+  {
+    id: 'ambulance', cat: 'rescue', sound: 'siren',
+    name: { es: 'la ambulancia', fr: "l'ambulance", en: 'ambulance' },
+    use: {
+      es: 'La ambulancia lleva a las personas enfermas o heridas al hospital, muy rápido.',
+      fr: "L'ambulance emmène les personnes malades ou blessées à l'hôpital, très vite.",
+      en: 'The ambulance takes sick or hurt people to the hospital, very fast.',
+    },
+    svg:
+      R(38, 88, 225, 137, '#fff', 10) +
+      P('M262 120 L318 120 L360 172 L360 225 L262 225 Z', '#fff') +
+      R(40, 184, 318, 14, '#e0241b', 0) +
+      P('M135 100 h30 v25 h25 v30 h-25 v25 h-30 v-25 h-25 v-30 h25 Z', '#e0241b') +
+      G('window', P('M274 132 L314 132 L342 170 L274 170 Z', GLASS)) +
+      G('door', R(46, 96, 62, 120, T, 6) + R(92, 150, 10, 5, '#555', 2)) +
+      G('siren', R(278, 104, 40, 16, '#3aa0ff', 5)) +
+      G('wheel', W(95, 228, 30) + W(315, 228, 30)),
+  },
+  {
+    id: 'garbage', cat: 'city', sound: 'engine',
+    name: { es: 'el camión de la basura', fr: 'le camion poubelle', en: 'garbage truck' },
+    use: {
+      es: 'El camión de la basura recoge la basura y mantiene limpia la ciudad.',
+      fr: 'Le camion poubelle ramasse les déchets et garde la ville propre.',
+      en: 'The garbage truck picks up the trash and keeps the city clean.',
+    },
+    svg:
+      R(40, 215, 330, 14, '#555', 4) +
+      G('container', R(58, 85, 210, 137, '#4bb543', 8) + L('M100 100 L100 208 M142 100 L142 208 M184 100 L184 208 M226 100 L226 208', 4)) +
+      G('bin', R(12, 135, 40, 58, '#2f7fd6', 5) + R(8, 126, 48, 12, '#1f5fa8', 4) + L('M52 155 L60 155', 6)) +
+      G('cabin', cab(268, '#3a9d23')) +
+      G('wheel', W(100, 236, 30) + W(180, 236, 30) + W(318, 236, 30)),
+  },
+  {
+    id: 'bus', cat: 'city', sound: 'horn',
+    name: { es: 'el autobús escolar', fr: 'le bus scolaire', en: 'school bus' },
+    use: {
+      es: 'El autobús escolar lleva a los niños al colegio y de vuelta a casa.',
+      fr: "Le bus scolaire emmène les enfants à l'école et les ramène à la maison.",
+      en: 'The school bus takes children to school and back home.',
+    },
+    svg:
+      P('M20 88 L330 88 Q372 90 376 135 L380 225 L20 225 Z', '#f5c400') +
+      R(20, 165, 292, 8, '#333', 0) +
+      G('window', [38, 93, 148, 203, 258].map((x) => R(x, 103, 45, 42, GLASS, 5)).join('')) +
+      G('door', R(318, 103, 42, 110, GLASS, 5) + L('M339 103 L339 213', 3)) +
+      G('headlight', C(368, 196, 8, '#ffe066')) +
+      G('wheel', W(80, 228, 30) + W(270, 228, 30)),
+  },
+  {
+    id: 'car', cat: 'city', sound: 'horn',
+    name: { es: 'el coche', fr: 'la voiture', en: 'car' },
+    use: {
+      es: 'El coche lleva a la familia a todas partes. ¡Ponte el cinturón!',
+      fr: 'La voiture emmène la famille partout. Attache ta ceinture !',
+      en: 'The car takes the family everywhere. Buckle up!',
+    },
+    svg:
+      P('M28 222 L28 205 Q28 162 80 156 L132 110 L262 110 L318 156 Q376 162 376 205 L376 222 Z', '#e63b2e') +
+      G('window', P('M142 120 L196 120 L196 154 L106 154 Z', GLASS) + P('M206 120 L256 120 L298 154 L206 154 Z', GLASS)) +
+      G('door', R(150, 158, 90, 58, T, 5) + R(212, 170, 16, 5, '#555', 2)) +
+      G('headlight', E(364, 180, 9, 7, '#ffe066')) +
+      G('wheel', W(100, 222, 33) + W(300, 222, 33)),
+  },
+  {
+    id: 'moto', cat: 'city', sound: 'moto',
+    name: { es: 'la moto', fr: 'la moto', en: 'motorcycle' },
+    use: {
+      es: 'La moto tiene dos ruedas y va rápido. ¡Ponte el casco!',
+      fr: 'La moto a deux roues et va vite. Mets ton casque !',
+      en: 'The motorcycle has two wheels and goes fast. Wear a helmet!',
+    },
+    svg:
+      G('wheel', W(85, 220, 46) + W(312, 220, 46)) +
+      L('M85 220 L170 165 L265 160 L312 220', 9, '#555') +
+      G('engine', R(165, 170, 75, 40, '#8a8a8a', 8)) +
+      P('M165 160 Q205 118 258 135 L262 165 L172 170 Z', '#e63b2e') +
+      G('seat', P('M100 148 Q140 135 178 142 L176 158 Q138 156 104 162 Z', '#333')) +
+      G('handlebar', L('M262 160 L288 100 L318 92', 9, '#333')) +
+      G('headlight', C(300, 126, 11, '#ffe066')),
+  },
+  {
+    id: 'train', cat: 'travel', sound: 'train',
+    name: { es: 'el tren', fr: 'le train', en: 'train' },
+    use: {
+      es: 'El tren va por las vías y lleva a mucha gente muy lejos. ¡Chu chu!',
+      fr: 'Le train roule sur les rails et emmène beaucoup de gens très loin. Tchou tchou !',
+      en: 'The train runs on rails and carries lots of people far away. Choo choo!',
+    },
+    svg:
+      C(318, 38, 13, '#eee') + C(345, 22, 9, '#eee') +
+      G('rails', [12, 57, 102, 147, 192, 237, 282, 327, 372].map((x) => R(x - 11, 262, 22, 12, '#5a3b1f', 2)).join('') + R(0, 254, 400, 9, '#7a5230', 2)) +
+      R(160, 130, 170, 90, '#2350c4', 30) + L('M215 132 L215 218 M270 132 L270 218', 4) +
+      G('chimney', R(275, 72, 30, 62, '#333', 4) + R(266, 60, 48, 16, '#333', 5)) +
+      P('M325 205 L372 250 L325 250 Z', '#e0241b') +
+      G('cabin', R(55, 80, 110, 145, '#e0241b', 8) + R(70, 95, 80, 55, GLASS) + R(45, 70, 130, 16, '#333', 4)) +
+      G('wheel', W(100, 226, 28) + W(190, 226, 28) + W(275, 226, 28)),
+  },
+  {
+    id: 'plane', cat: 'travel', sound: 'plane',
+    name: { es: 'el avión', fr: "l'avion", en: 'airplane' },
+    use: {
+      es: 'El avión vuela alto en el cielo, por encima de las nubes.',
+      fr: "L'avion vole haut dans le ciel, au-dessus des nuages.",
+      en: 'The airplane flies high in the sky, above the clouds.',
+    },
+    svg:
+      G('tail', P('M48 128 L22 48 L72 48 L118 128 Z', '#2f7fd6')) +
+      P('M30 152 Q30 122 82 122 L318 122 Q382 128 388 152 Q382 176 318 182 L82 182 Q30 182 30 152 Z', '#fff') +
+      R(60, 160, 290, 6, '#2f7fd6', 0) +
+      G('window', [120, 150, 180, 210, 240, 270, 300].map((x) => C(x, 143, 8, GLASS)).join('') + P('M335 132 L360 134 Q372 140 374 148 L340 148 Z', GLASS)) +
+      G('wing', P('M168 162 L242 162 L192 245 L150 245 Z', '#2f7fd6')) +
+      G('engine', E(205, 205, 32, 13, '#b0b0b0') + C(237, 205, 6, '#555')),
+  },
+  {
+    id: 'heli', cat: 'travel', sound: 'heli',
+    name: { es: 'el helicóptero', fr: "l'hélicoptère", en: 'helicopter' },
+    use: {
+      es: 'El helicóptero gira su hélice. Puede subir recto y quedarse quieto en el aire.',
+      fr: "L'hélicoptère fait tourner son hélice. Il peut monter tout droit et rester immobile dans le ciel.",
+      en: 'The helicopter spins its rotor. It can fly straight up and stay still in the air.',
+    },
+    svg:
+      G('skids', L('M180 215 L170 238 M280 215 L290 238', 6) + L('M140 238 L320 238 Q335 238 338 228', 7)) +
+      G('tail', P('M140 150 L30 140 L30 162 L140 178 Z', '#e63b2e') + C(32, 150, 22, T) + L('M32 128 L32 172 M10 150 L54 150', 5)) +
+      E(225, 160, 100, 62, '#e63b2e') +
+      G('cabin', P('M250 110 Q318 112 322 160 L250 160 Z', GLASS)) +
+      G('rotor', R(218, 86, 14, 16, '#333', 2) + R(60, 76, 330, 10, '#333', 5)),
+  },
+  {
+    id: 'boat', cat: 'travel', sound: 'boat',
+    name: { es: 'el barco', fr: 'le bateau', en: 'boat' },
+    use: {
+      es: 'El barco flota en el agua y navega por el mar.',
+      fr: "Le bateau flotte sur l'eau et navigue sur la mer.",
+      en: 'The boat floats on the water and sails across the sea.',
+    },
+    svg:
+      G('chimney', R(285, 92, 36, 90, '#f5b800', 4) + R(285, 92, 36, 16, '#333', 4)) +
+      G('cabin', R(150, 112, 120, 70, '#fff', 8) + R(165, 125, 26, 22, GLASS, 4) + R(201, 125, 26, 22, GLASS, 4) + R(237, 125, 22, 22, GLASS, 4)) +
+      G('hull', P('M25 180 L375 180 L335 248 L62 248 Z', '#e0241b') + R(27, 182, 346, 10, '#fff', 0) + C(100, 212, 14, '#fff') + C(100, 212, 7, '#e0241b')) +
+      P('M0 245 Q25 233 50 245 T100 245 T150 245 T200 245 T250 245 T300 245 T350 245 T400 245 L400 300 L0 300 Z', '#4aa3df'),
+  },
+];
+
+// derive the list of parts of each vehicle from its drawing
+for (const v of VEHICLES) {
+  v.parts = [...new Set([...v.svg.matchAll(/data-part="(\w+)"/g)].map((m) => m[1]))];
+  for (const p of v.parts) if (!PARTS[p]) console.warn(`Vehicle ${v.id}: part "${p}" missing in PARTS`);
+}
