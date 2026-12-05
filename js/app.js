@@ -19,20 +19,6 @@ const save = () => {
   localStorage.setItem('vroom.level', S.level);
 };
 
-// ---------- texts ----------
-const TXT = {
-  discover: { es: 'Descubrir', fr: 'Découvrir', en: 'Discover' },
-  puzzle: { es: 'Puzle', fr: 'Puzzle', en: 'Puzzle' },
-  quiz: { es: '¿Dónde está?', fr: 'Où est-il ?', en: 'Where is it?' },
-  findPart: { es: 'Las partes', fr: 'Les parties', en: 'The parts' },
-  where: { es: '¿Dónde está {n}?', fr: 'Où est {n} ?', en: 'Where is the {n}?' },
-  wherePl: { es: '¿Dónde están {n}?', fr: 'Où sont {n} ?', en: 'Where are the {n}?' },
-  bravo: { es: '¡Muy bien!', fr: 'Bravo !', en: 'Great job!' },
-  again: { es: '¡Inténtalo otra vez!', fr: 'Essaie encore !', en: 'Try again!' },
-  thatIs: { es: 'Esto es {n}.', fr: "Ça, c'est {n}.", en: 'That is the {n}.' },
-  touchParts: { es: '¡Toca las partes!', fr: 'Touche les parties !', en: 'Touch the parts!' },
-  hello: { es: '¡Hola! ¿A qué jugamos?', fr: 'Coucou ! On joue à quoi ?', en: 'Hello! What shall we play?' },
-};
 const t = (k, lang = S.lang) => TXT[k][lang];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const vName = (v, lang = S.lang) => v.name[lang];
@@ -204,9 +190,9 @@ function detail(id) {
 // ======================================================================
 // puzzle difficulty: grid size, how visible the guide picture is, how close a piece must be to snap
 const LEVELS = {
-  easy: { cols: 2, rows: 2, stars: '⭐', ghost: 'color', snap: 0.45, name: { es: 'Fácil', fr: 'Facile', en: 'Easy' } },
-  medium: { cols: 3, rows: 2, stars: '⭐⭐', ghost: 'grey', snap: 0.35, name: { es: 'Medio', fr: 'Moyen', en: 'Medium' } },
-  hard: { cols: 4, rows: 3, stars: '⭐⭐⭐', ghost: 'none', snap: 0.3, name: { es: 'Difícil', fr: 'Difficile', en: 'Hard' } },
+  easy: { cols: 2, rows: 2, stars: '⭐', ghost: 'color', snap: 0.45, name: TXT.easy },
+  medium: { cols: 3, rows: 2, stars: '⭐⭐', ghost: 'grey', snap: 0.35, name: TXT.medium },
+  hard: { cols: 4, rows: 3, stars: '⭐⭐⭐', ghost: 'none', snap: 0.3, name: TXT.hard },
 };
 if (!LEVELS[S.level]) S.level = 'easy';
 function levelButtons() {

@@ -33,3 +33,21 @@ The game has to be served over **HTTPS** once; after that it works offline.
 3. The "Vroom!" icon appears and opens full screen, even without internet.
 
 Later, the same code can be wrapped into a real APK with Capacitor (needs Android Studio).
+
+## Android app (native, Kotlin + Jetpack Compose)
+The `android/` folder is a native app that uses the same vehicles as the website.
+`js/data.js` stays the single source of truth.
+
+After adding or changing a vehicle:
+```bash
+npm run android:data      # js/data.js → android/app/src/main/assets/vroom.json
+```
+After changing a sound in `js/sound.js` (needs Google Chrome):
+```bash
+npm install && npm run android:sounds   # → android/app/src/main/res/raw/snd_*.wav
+```
+Then open the `android/` folder in Android Studio and press Run.
+
+- Icon and splash sources: `store/icon/`
+- Play Store texts and form answers: `store/PLAY-STORE.md`
+- Privacy policy: https://asalfo.github.io/vroom/privacy.html

@@ -1,0 +1,14 @@
+{
+  "name": "vroom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vroom! Vehicle learning game for kids in Spanish, French and English",
+  "scripts": {
+    "android:data": "node tools/export-android.mjs",
+    "android:sounds": "node tools/render-sounds.mjs",
+    "android:assets": "npm run android:data && npm run android:sounds"
+  },
+  "devDependencies": {
+    "playwright-core": "1.57"
+  }
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="vroom_cream">#FFE9A8</color>
+    <color name="vroom_orange">#FF8A00</color>
+
+    <!-- Main theme: full screen, no action bar; Compose draws everything. -->
+    <style name="Theme.Vroom" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/vroom_cream</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Splash screen (Android 12+ style, back-ported by core-splashscreen). -->
+    <style name="Theme.Vroom.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/vroom_cream</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Vroom</item>
+    </style>
+</resources>

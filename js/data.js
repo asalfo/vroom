@@ -44,6 +44,24 @@ const CATEGORIES = [
   { id: 'travel', icon: '✈️', name: { es: 'Viajes', fr: 'Voyage', en: 'Travel' } },
 ];
 
+// ---------- interface texts (shared by the website and the Android app) ----------
+const TXT = {
+  discover: { es: 'Descubrir', fr: 'Découvrir', en: 'Discover' },
+  puzzle: { es: 'Puzle', fr: 'Puzzle', en: 'Puzzle' },
+  quiz: { es: '¿Dónde está?', fr: 'Où est-il ?', en: 'Where is it?' },
+  findPart: { es: 'Las partes', fr: 'Les parties', en: 'The parts' },
+  where: { es: '¿Dónde está {n}?', fr: 'Où est {n} ?', en: 'Where is the {n}?' },
+  wherePl: { es: '¿Dónde están {n}?', fr: 'Où sont {n} ?', en: 'Where are the {n}?' },
+  bravo: { es: '¡Muy bien!', fr: 'Bravo !', en: 'Great job!' },
+  again: { es: '¡Inténtalo otra vez!', fr: 'Essaie encore !', en: 'Try again!' },
+  thatIs: { es: 'Esto es {n}.', fr: "Ça, c'est {n}.", en: 'That is the {n}.' },
+  touchParts: { es: '¡Toca las partes!', fr: 'Touche les parties !', en: 'Touch the parts!' },
+  easy: { es: 'Fácil', fr: 'Facile', en: 'Easy' },
+  medium: { es: 'Medio', fr: 'Moyen', en: 'Medium' },
+  hard: { es: 'Difícil', fr: 'Difficile', en: 'Hard' },
+  hello: { es: '¡Hola! ¿A qué jugamos?', fr: 'Coucou ! On joue à quoi ?', en: 'Hello! What shall we play?' },
+};
+
 // ---------- parts dictionary ---------- (pl: plural → "where ARE the …")
 const PARTS = {
   wheel: { es: 'las ruedas', fr: 'les roues', en: 'wheels', pl: true },

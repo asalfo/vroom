@@ -241,5 +241,5 @@ const Sound = (() => {
     },
   };
 
-  return { play: (name) => { try { (sounds[name] || sounds.engine)(); } catch (e) { console.warn(e); } } };
+  return { names: Object.keys(sounds), play: (name) => { try { (sounds[name] || sounds.engine)(); } catch (e) { console.warn(e); } } };
 })();
