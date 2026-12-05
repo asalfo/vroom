@@ -122,6 +122,23 @@ const Sound = (() => {
       const lp = filter('lowpass', 500, g);
       [110, 165].forEach((f) => { const o = osc('sawtooth', f, lp); o.start(t); o.stop(t + d); });
     },
+    beep() { // reversing beep-beep-beep
+      const t = ac().currentTime;
+      [0, 0.45, 0.9].forEach((s) => {
+        const g = out(0); fade(g, t + s, 0.3, 0.15);
+        const o = osc('square', 1050, filter('lowpass', 2500, g)); o.start(t + s); o.stop(t + s + 0.3);
+      });
+    },
+    rocket() { // rumble that grows into a roar
+      const t = ac().currentTime, d = 3.0, g = out(0);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.7, t + 2.2);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      const lp = filter('lowpass', 150, g);
+      lp.frequency.exponentialRampToValueAtTime(1800, t + 2.4);
+      noise(lp, d).start(t);
+      const o = osc('sawtooth', 40, filter('lowpass', 200, g)); o.start(t); o.stop(t + d);
+    },
     pop() { // piece snaps in place
       const t = ac().currentTime, g = out(0); fade(g, t, 0.15, 0.3);
       const o = osc('sine', 500, g); o.frequency.exponentialRampToValueAtTime(1100, t + 0.12);

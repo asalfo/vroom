@@ -5,7 +5,7 @@
  * Add one object to the VEHICLES list at the bottom of this file:
  *   id     unique word, no spaces
  *   cat    'work' | 'rescue' | 'city' | 'travel'  (or add a new one in CATEGORIES)
- *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat'
+ *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket'
  *   name   { es, fr, en }   es/fr WITH article ("el tractor"), en WITHOUT ("tractor")
  *   use    { es, fr, en }   one short sentence: what the vehicle does
  *   svg    the drawing, in a 400 x 300 box. Wrap each tappable part in
@@ -70,6 +70,11 @@ const PARTS = {
   rotor: { es: 'la hélice', fr: "l'hélice", en: 'rotor' },
   skids: { es: 'los patines', fr: 'les patins', en: 'skids', pl: true },
   hull: { es: 'el casco', fr: 'la coque', en: 'hull' },
+  forks: { es: 'las horquillas', fr: 'les fourches', en: 'forks', pl: true },
+  mast: { es: 'el mástil', fr: 'le mât', en: 'mast' },
+  nose: { es: 'la punta', fr: 'la pointe', en: 'nose' },
+  fins: { es: 'las aletas', fr: 'les ailerons', en: 'fins', pl: true },
+  flame: { es: 'las llamas', fr: 'les flammes', en: 'flames', pl: true },
 };
 
 // ---------- vehicles ----------
@@ -131,10 +136,10 @@ const VEHICLES = [
   },
   {
     id: 'mixer', cat: 'work', sound: 'engine',
-    name: { es: 'la hormigonera', fr: 'la bétonnière', en: 'cement mixer' },
+    name: { es: 'la hormigonera', fr: 'le camion toupie', en: 'cement mixer' },
     use: {
       es: 'La hormigonera gira y gira su bombo para hacer hormigón para los edificios.',
-      fr: 'La bétonnière tourne et tourne sa toupie pour faire du béton pour les maisons.',
+      fr: 'Le camion toupie tourne et tourne sa toupie pour faire du béton pour les maisons.',
       en: 'The cement mixer turns and turns its drum to make concrete for buildings.',
     },
     svg:
@@ -173,6 +178,41 @@ const VEHICLES = [
       G('engine', R(80, 150, 185, 62, '#f5b800', 10)) +
       G('cabin', R(118, 62, 105, 12, '#f5b800', 4) + R(124, 74, 9, 78, '#555', 2) + R(208, 74, 9, 78, '#555', 2) + R(150, 118, 40, 32, '#333', 6)) +
       G('wheel', W(115, 222, 45)),
+  },
+  {
+    id: 'forklift', cat: 'work', sound: 'beep',
+    name: { es: 'la carretilla elevadora', fr: 'le chariot élévateur', en: 'forklift' },
+    use: {
+      es: 'La carretilla elevadora levanta cajas pesadas con sus horquillas.',
+      fr: 'Le chariot élévateur soulève des caisses lourdes avec ses fourches.',
+      en: 'The forklift lifts heavy boxes with its forks. Beep beep!',
+    },
+    svg:
+      R(250, 180, 24, 14, '#555', 3) +
+      G('mast', R(270, 40, 14, 200, '#777', 3) + R(292, 40, 14, 200, '#777', 3) + R(270, 70, 36, 8, '#777', 2)) +
+      R(322, 180, 66, 48, '#c8a165', 4) + L('M322 204 L388 204 M355 180 L355 228', 3) +
+      G('forks', R(306, 150, 14, 90, '#555', 3) + R(306, 228, 88, 12, '#555', 3)) +
+      R(45, 160, 30, 65, '#555', 6) +
+      G('engine', R(60, 150, 195, 75, '#f5b800', 10)) +
+      G('cabin', R(100, 60, 9, 92, '#333', 2) + R(215, 60, 9, 92, '#333', 2) + R(92, 52, 140, 12, '#333', 4) + R(130, 114, 42, 36, '#333', 6)) +
+      G('wheel', W(110, 232, 34) + W(232, 238, 28)),
+  },
+  {
+    id: 'towtruck', cat: 'work', sound: 'engine',
+    name: { es: 'la grúa remolque', fr: 'la dépanneuse', en: 'tow truck' },
+    use: {
+      es: 'La grúa remolque engancha los coches averiados y se los lleva al taller.',
+      fr: 'La dépanneuse accroche les voitures en panne et les emmène au garage.',
+      en: 'The tow truck hooks broken cars and pulls them to the garage.',
+    },
+    svg:
+      R(30, 210, 330, 18, '#555', 4) +
+      R(40, 175, 230, 38, '#ff8a00', 6) +
+      G('arm', P('M168 178 L196 172 L86 70 L64 86 Z', '#555') + C(185, 175, 8, '#333')) +
+      G('hook', L('M70 82 L70 150', 3) + L('M70 150 L70 160 Q70 176 56 174 Q46 172 48 162', 6)) +
+      G('cabin', cab(268, '#ff8a00')) +
+      G('siren', R(282, 105, 44, 15, '#ffcc00', 5)) +
+      G('wheel', W(90, 235, 30) + W(170, 235, 30) + W(318, 235, 30)),
   },
   {
     id: 'firetruck', cat: 'rescue', sound: 'siren',
@@ -335,6 +375,25 @@ const VEHICLES = [
       E(225, 160, 100, 62, '#e63b2e') +
       G('cabin', P('M250 110 Q318 112 322 160 L250 160 Z', GLASS)) +
       G('rotor', R(218, 86, 14, 16, '#333', 2) + R(60, 76, 330, 10, '#333', 5)),
+  },
+  {
+    id: 'rocket', cat: 'travel', sound: 'rocket',
+    name: { es: 'el cohete', fr: 'la fusée', en: 'rocket' },
+    use: {
+      es: 'El cohete vuela muy, muy alto, hasta el espacio y las estrellas. ¡Tres, dos, uno, despegue!',
+      fr: "La fusée vole très, très haut, jusque dans l'espace et les étoiles. Trois, deux, un, décollage !",
+      en: 'The rocket flies very, very high, all the way to space and the stars. Three, two, one, blast off!',
+    },
+    svg:
+      C(40, 40, 5, '#ffd400') + C(330, 250, 6, '#ffd400') + C(370, 30, 4, '#ffd400') + C(90, 120, 3, '#ffd400') +
+      `<g transform="rotate(-30 200 150)">` +
+      G('flame', P('M70 126 Q30 134 8 150 Q30 166 70 174 Z', '#ff8a00') + P('M70 138 Q46 143 32 150 Q46 157 70 162 Z', '#ffe066')) +
+      R(55, 130, 18, 40, '#555', 3) +
+      G('fins', P('M92 120 L60 78 L118 78 L150 120 Z', '#e0241b') + P('M92 180 L60 222 L118 222 L150 180 Z', '#e0241b')) +
+      P('M70 120 L282 120 L282 180 L70 180 Z', '#f2f2f2') +
+      G('window', C(230, 150, 18, '#888') + C(230, 150, 12, GLASS)) +
+      G('nose', P('M280 120 Q330 124 362 150 Q330 176 280 180 Z', '#e0241b')) +
+      `</g>`,
   },
   {
     id: 'boat', cat: 'travel', sound: 'boat',

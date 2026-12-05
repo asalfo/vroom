@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever you change a file (e.g. after adding a vehicle).
-const VERSION = 'vroom-v1';
+const VERSION = 'vroom-v2';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/data.js', 'js/sound.js', 'js/app.js',
