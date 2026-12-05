@@ -34,6 +34,7 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .game span { font-size: clamp(54px, 13vw, 90px); }
 .game:active { transform: translateY(5px); box-shadow: 0 3px 0 #0003; }
 .g1 { background: #4bb543; } .g2 { background: #ff8a00; } .g3 { background: #2f7fd6; } .g4 { background: #e0457b; }
+.g5 { background: #7b4fd6; grid-column: 1 / -1; }
 
 /* chips & grid */
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
@@ -107,8 +108,69 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 @keyframes fall { to { top: 105vh; transform: rotate(720deg); } }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .games { grid-template-columns: repeat(4, 1fr); }
+  .games { grid-template-columns: repeat(5, 1fr); }
+  .g5 { grid-column: auto; }
   .road { height: 70px; } .road-car { width: 100px; }
   .logo { font-size: 48px; }
   .big svg { max-height: 55vh; }
+}
+
+/* titles in the top bar */
+.title { font-size: clamp(22px, 5vw, 30px); white-space: nowrap; }
+
+/* settings */
+.settings .panel { background: #fff; border-radius: 26px; padding: 20px; margin: 16px auto; width: min(100%, 520px); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 0 #0002; }
+.settings label { font-size: 24px; }
+.settings input { font: inherit; font-size: 30px; padding: 10px 16px; border: 3px solid #ccc; border-radius: 18px; outline: none; width: 100%; user-select: text; -webkit-user-select: text; }
+.settings input:focus { border-color: #ff8a00; }
+.settings [data-hear] { align-self: flex-end; width: 76px; height: 76px; font-size: 34px; }
+.settings .ok { display: block; margin: 10px auto; width: 140px; height: 90px; border-radius: 30px; background: #4bb543; color: #fff; font-size: 48px; }
+
+/* workshop */
+.screen.workshop { height: 100vh; height: 100dvh; }
+.shop { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.garage { flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 24px;
+  background: linear-gradient(transparent calc(100% - 30px), #8d99a6 calc(100% - 30px)),
+              repeating-linear-gradient(#dde6ee 0 43px, #c9d4de 43px 46px); }
+.lift { position: absolute; left: 12%; right: 12%; bottom: 30px; height: 14px; border: 2px solid #2b2b2b;
+  background: repeating-linear-gradient(-45deg, #2b2b2b 0 8px, #ffc400 8px 18px); }
+.car { position: absolute; left: 4%; right: 4%; top: 24px; bottom: 44px; }
+.car svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.car .part { cursor: default; }
+.car .part[data-part=wheel] { transform-box: fill-box; transform-origin: center bottom; transition: transform 1.3s ease-out; }
+.car .part.flat { transform: scaleY(.6); }
+.smoke circle { transform-box: fill-box; transform-origin: center; animation: puff 1.8s linear infinite; opacity: 0; }
+.smoke circle:nth-child(2) { animation-delay: -.6s; --dx: -12px; }
+.smoke circle:nth-child(3) { animation-delay: -1.2s; }
+@keyframes puff { from { transform: translate(0, 0) scale(.3); opacity: .75; } to { transform: translate(var(--dx, 12px), -80px) scale(1.4); opacity: 0; } }
+.smoke { transition: opacity .5s; }
+.smoke.gone { opacity: 0; }
+.spin { transform-box: fill-box; transform-origin: center; animation: spin .9s ease-in-out; }
+@keyframes spin { to { transform: rotate(720deg); } }
+.gauge { position: absolute; top: 10px; right: 10px; width: 120px; height: 86px; padding: 8px; background: #fff; border-radius: 18px; box-shadow: 0 4px 8px #0003; }
+.gauge.hidden { display: none; }
+.gauge path { fill: none; stroke-width: 9; }
+.gauge .needle { stroke: #2b2b2b; stroke-width: 4; stroke-linecap: round; transform-origin: 50px 56px; transform: rotate(-90deg); }
+.toolbox { display: flex; justify-content: space-evenly; padding: 4px 0 6px; }
+.tool { width: 84px; height: 84px; border-radius: 22px; background: #fff; box-shadow: 0 6px 0 #0003; font-size: 46px; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.tool .pump, .tool-drag .pump { width: 56px; height: 56px; }
+.tool.dim { opacity: .3; }
+.tool.bounce { background: #fff3c4; animation: hop .6s ease-in-out 4; }
+@keyframes hop { 50% { transform: translateY(-24px); } }
+.tool-drag { position: fixed; z-index: 30; pointer-events: none; font-size: 68px; transform: translate(-50%, -70%); filter: drop-shadow(0 8px 8px #0004); }
+.tool-drag .pump { width: 84px; height: 84px; }
+@media (orientation: landscape) {
+  .shop { flex-direction: row; }
+  .toolbox { flex-direction: column; padding: 0 0 0 4px; }
+}
+@media (max-width: 420px) {
+  .langs { gap: 6px; }
+  .flag { width: 52px; height: 52px; font-size: 30px; border-radius: 14px; }
+  .round { width: 56px; height: 56px; font-size: 24px; }
+  .stars { font-size: 22px; padding: 6px 12px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .tool { width: 64px; height: 64px; font-size: 36px; border-radius: 18px; }
+  .tool .pump { width: 44px; height: 44px; }
+  .settings .panel { margin: 6px auto; }
 }

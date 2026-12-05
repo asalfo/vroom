@@ -11,18 +11,24 @@ const S = {
   lang: localStorage.getItem('vroom.lang') || 'es',
   stars: +localStorage.getItem('vroom.stars') || 0,
   level: localStorage.getItem('vroom.level') || 'easy',
+  name: localStorage.getItem('vroom.name') || '',
   cat: 'all',
 };
 const save = () => {
   localStorage.setItem('vroom.lang', S.lang);
   localStorage.setItem('vroom.stars', S.stars);
   localStorage.setItem('vroom.level', S.level);
+  localStorage.setItem('vroom.name', S.name);
 };
 
 const t = (k, lang = S.lang) => TXT[k][lang];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const vName = (v, lang = S.lang) => v.name[lang];
 const pName = (p, lang = S.lang) => PARTS[p][lang];
+// greet and congratulate the child by name when one is set in the settings
+const named = (key) => (S.name.trim() ? t(key + 'Name').replace('{name}', S.name.trim()) : t(key));
+const hello = () => named('hello');
+const bravo = () => named('bravo');
 const whereText = (name, plural, lang = S.lang) => t(plural ? 'wherePl' : 'where', lang).replace('{n}', name);
 
 // ---------- speech ----------
@@ -53,9 +59,9 @@ const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { co
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const byId = (id) => VEHICLES.find((v) => v.id === id);
 
-function topbar(back, middle = '') {
+function topbar(back, middle = '', icon = '◀') {
   return `<header class="top">
-    ${back ? '<button class="btn round back" data-back aria-label="back">◀</button>' : '<span></span>'}
+    ${back ? `<button class="btn round back" data-back aria-label="back">${icon}</button>` : '<span></span>'}
     <div class="mid">${middle}</div>
     <div class="stars">⭐ <b>${S.stars}</b></div>
   </header>`;
@@ -90,7 +96,7 @@ const go = (fn, ...args) => { speechSynthesis?.cancel?.(); window.scrollTo(0, 0)
 function home() {
   app.className = 'screen home';
   app.innerHTML = `
-    ${topbar(false, `<div class="langs">${LANGS.map((l) => `<button class="flag ${l.id === S.lang ? 'on' : ''}" data-lang="${l.id}">${l.flag}</button>`).join('')}</div>`)}
+    ${topbar(true, `<div class="langs">${LANGS.map((l) => `<button class="flag ${l.id === S.lang ? 'on' : ''}" data-lang="${l.id}">${l.flag}</button>`).join('')}</div>`, '⚙️')}
     <h1 class="logo">Vroom!</h1>
     <div class="road"><div class="road-car">${svgOf(pick(VEHICLES))}</div></div>
     <nav class="games">
@@ -98,11 +104,14 @@ function home() {
       <button class="game g2" data-go="puzzle"><span>🧩</span><b>${t('puzzle')}</b></button>
       <button class="game g3" data-go="quiz"><span>❓</span><b>${t('quiz')}</b></button>
       <button class="game g4" data-go="parts"><span>👆</span><b>${t('findPart')}</b></button>
+      <button class="game g5" data-go="workshop"><span>🔧</span><b>${t('workshop')}</b></button>
     </nav>`;
+  bindBack(() => go(settings));
+  app.querySelector('.logo').onclick = () => say(hello());
   app.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => {
-    S.lang = b.dataset.lang; save(); home(); say(t('hello'));
+    S.lang = b.dataset.lang; save(); home(); say(hello());
   }));
-  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz };
+  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop };
   app.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => {
     say(b.querySelector('b').textContent);
     go(screens[b.dataset.go]);
@@ -304,7 +313,7 @@ function puzzle(id) {
 function puzzleWin(v) {
   setTimeout(() => {
     Sound.play('win'); confetti(); addStar();
-    say(t('bravo')); say(cap(vName(v)), S.lang, true);
+    say(bravo()); say(cap(vName(v)), S.lang, true);
     setTimeout(() => Sound.play(v.sound), 1600);
     const list = VEHICLES;
     const next = list[(list.indexOf(v) + 1) % list.length];
@@ -339,7 +348,7 @@ function quiz() {
     if (c.dataset.id === target.id) {
       done = true;
       c.classList.add('right'); Sound.play('win'); confetti(25); addStar();
-      say(t('bravo')); say(cap(vName(target)), S.lang, true);
+      say(bravo()); say(cap(vName(target)), S.lang, true);
       setTimeout(() => app.className.includes('quiz') && quiz(), 2600);
     } else {
       c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
@@ -373,7 +382,7 @@ function partsQuiz() {
       done = true;
       app.querySelectorAll(`.big .part[data-part="${p}"]`).forEach((x) => x.classList.add('right'));
       Sound.play('win'); confetti(25); addStar();
-      say(t('bravo')); say(cap(pName(p)), S.lang, true);
+      say(bravo()); say(cap(pName(p)), S.lang, true);
       setTimeout(() => app.className.includes('parts') && partsQuiz(), 2600);
     } else {
       g.classList.remove('nope'); void g.getBoundingClientRect(); g.classList.add('nope');
@@ -382,6 +391,252 @@ function partsQuiz() {
     }
   }));
   say(q);
+}
+
+// ======================================================================
+// SETTINGS — for the grown-ups: the child's name
+// ======================================================================
+function settings() {
+  app.className = 'screen settings';
+  app.innerHTML = `${topbar(true, `<h2 class="title">⚙️ ${t('settings')}</h2>`)}
+    <div class="panel">
+      <label for="kid">👦 ${t('playerName')}</label>
+      <input id="kid" type="text" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="Mateo" value="">
+      <button class="btn act" data-hear>🔊</button>
+    </div>
+    <button class="btn ok" data-ok>✔</button>`;
+  const input = app.querySelector('#kid');
+  input.value = S.name;
+  input.oninput = () => { S.name = input.value; save(); };
+  const done = () => { input.blur(); go(home); say(hello()); };
+  input.onkeydown = (e) => { if (e.key === 'Enter') done(); };
+  app.querySelector('[data-hear]').onclick = () => say(hello());
+  app.querySelector('[data-ok]').onclick = done;
+  bindBack(() => go(home));
+}
+
+// ======================================================================
+// WORKSHOP — a vehicle comes in with problems; drag the right tool onto it
+// ======================================================================
+const PUMP_SVG = `<svg class="pump" viewBox="0 0 100 100"><rect x="18" y="86" width="50" height="10" rx="4" fill="#555"/><rect x="40" y="12" width="6" height="25" fill="#9e9e9e"/><rect x="18" y="6" width="50" height="10" rx="5" fill="#2b2b2b"/><rect x="30" y="30" width="26" height="58" rx="7" fill="#e53935" stroke="#2b2b2b" stroke-width="3.5"/><path d="M56 78 C85 80 95 55 82 35" fill="none" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"/></svg>`;
+const TOOLS = {
+  pump: { key: 'tPump', sound: 'pump', icon: PUMP_SVG },
+  sponge: { key: 'tSponge', sound: 'scrub', icon: '🧽' },
+  wrench: { key: 'tWrench', sound: 'clank', icon: '🔧' },
+  fuel: { key: 'tFuel', sound: 'glug', icon: '⛽' },
+};
+const PROBLEMS = {
+  flat: { key: 'pFlat', tool: 'pump' },
+  dirty: { key: 'pDirty', tool: 'sponge' },
+  smoke: { key: 'pSmoke', tool: 'wrench' },
+  fuel: { key: 'pFuel', tool: 'fuel' },
+};
+const NO_ENGINE = ['bicycle', 'kickscooter'];
+const NOT_IN_GARAGE = ['train', 'tram', 'snowplow']; // rails, or a snowy scene drawn behind it
+const SVGNS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let shopRun = 0;
+
+function workshop() {
+  const run = ++shopRun;
+  const alive = () => run === shopRun && app.classList.contains('workshop');
+  const later = (fn, ms) => setTimeout(() => alive() && fn(), ms);
+
+  app.className = 'screen workshop';
+  app.innerHTML = `${topbar(true, `<h2 class="title">🔧 ${t('workshop')}</h2>`)}
+    <div class="shop">
+      <div class="garage">
+        <div class="lift"></div>
+        <div class="car"></div>
+        <svg class="gauge hidden" viewBox="0 0 100 62">
+          <path d="M10 56 A40 40 0 0 1 30 21.4" stroke="#e0241b"/><path d="M30 21.4 A40 40 0 0 1 70 21.4" stroke="#ffc400"/><path d="M70 21.4 A40 40 0 0 1 90 56" stroke="#4bb543"/>
+          <text x="50" y="44" font-size="14" text-anchor="middle">⛽</text>
+          <line class="needle" x1="50" y1="56" x2="50" y2="22"/><circle cx="50" cy="56" r="5" fill="#2b2b2b"/>
+        </svg>
+      </div>
+      <div class="toolbox">${Object.entries(TOOLS).map(([k, tl]) => `<button class="tool" data-tool="${k}" aria-label="${t(tl.key)}">${tl.icon}</button>`).join('')}</div>
+    </div>`;
+  bindBack(() => go(home));
+
+  const carBox = app.querySelector('.car');
+  const gauge = app.querySelector('.gauge');
+  const needle = gauge.querySelector('.needle');
+  let number = 0, last = null, job = null, hintTimer = null, lastScrub = 0;
+  const pending = () => job.problems.filter((p) => !job.fixed.includes(p));
+
+  function start() {
+    const v = pick(VEHICLES.filter((x) => x.parts.includes('wheel') && !NOT_IN_GARAGE.includes(x.id) && x.id !== last));
+    last = v.id;
+    const possible = Object.keys(PROBLEMS).filter((p) => p === 'flat' || p === 'dirty' || !NO_ENGINE.includes(v.id));
+    const count = number < 2 ? 1 : 1 + Math.floor(Math.random() * 3);
+    job = { v, problems: shuffle(possible).slice(0, count), fixed: [], fixing: [], arrived: false, mud: [] };
+
+    carBox.style.transition = 'none';
+    carBox.style.transform = 'translateX(-130%)';
+    carBox.innerHTML = svgOf(v);
+    const svg = (job.svg = carBox.querySelector('svg'));
+    // frame the drawing tightly, wheels standing on the bottom edge (the lift)
+    const b = (job.box = svg.getBBox());
+    svg.setAttribute('viewBox', `${b.x - 6} ${b.y - 6} ${b.width + 12} ${b.height + 9}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+
+    if (job.problems.includes('flat')) svg.querySelectorAll('.part[data-part=wheel]').forEach((g) => g.classList.add('flat'));
+    if (job.problems.includes('dirty')) {
+      const body = [...svg.querySelectorAll('.part:not([data-part=wheel])')].map((g) => g.getBBox());
+      const layer = svgEl('g', { class: 'mud' });
+      for (let i = 0; i < 5; i++) {
+        const bb = body.length ? pick(body) : b;
+        const x = bb.x + bb.width * (0.2 + Math.random() * 0.6), y = bb.y + bb.height * (0.2 + Math.random() * 0.6);
+        const r = 14 + Math.random() * 10;
+        const el = svgEl('g', { transform: `translate(${x} ${y})` });
+        el.appendChild(svgEl('circle', { r, fill: '#7a4f24', stroke: 'none' }));
+        for (let k = 0; k < 3; k++) el.appendChild(svgEl('circle', { cx: (Math.random() - 0.5) * r * 1.4, cy: (Math.random() - 0.5) * r * 1.2, r: r * (0.45 + Math.random() * 0.3), fill: '#7a4f24', stroke: 'none' }));
+        layer.appendChild(el);
+        job.mud.push({ x, y, r, left: 1, el });
+      }
+      svg.appendChild(layer);
+    }
+    const engine = svg.querySelector('.part[data-part=engine]') || svg.querySelector('.part[data-part=exhaust]');
+    const eb = engine?.getBBox();
+    job.smokeAt = eb ? { x: eb.x + eb.width / 2, y: eb.y } : { x: b.x + b.width * 0.7, y: b.y + b.height * 0.3 };
+    if (job.problems.includes('smoke')) {
+      const smoke = (job.smoke = svgEl('g', { class: 'smoke', transform: `translate(${job.smokeAt.x} ${job.smokeAt.y - 10})` }));
+      for (let i = 0; i < 3; i++) smoke.appendChild(svgEl('circle', { r: 20, fill: '#7d7d7d', stroke: 'none' }));
+      svg.appendChild(smoke);
+    }
+    gauge.classList.toggle('hidden', !job.problems.includes('fuel'));
+    needle.style.transition = 'none';
+    needle.style.transform = 'rotate(-90deg)';
+
+    // drive in with its own sound, then tell what's wrong
+    Sound.play(v.sound);
+    void carBox.offsetWidth;
+    carBox.style.transition = 'transform 1.6s ease-in-out';
+    carBox.style.transform = 'none';
+    later(() => {
+      job.arrived = true;
+      say(t('arrives').replace('{n}', vName(v)));
+      job.problems.forEach((p) => say(t(PROBLEMS[p].key), S.lang, true));
+      armHint();
+    }, 1600);
+  }
+
+  // stuck for a while? the right tool bounces and the problem is said again
+  function armHint() {
+    clearTimeout(hintTimer);
+    app.querySelectorAll('.tool.bounce').forEach((x) => x.classList.remove('bounce'));
+    if (!job.arrived || !pending().length) return;
+    hintTimer = later(() => {
+      const p = pending()[0];
+      app.querySelector(`[data-tool=${PROBLEMS[p].tool}]`).classList.add('bounce');
+      say(t(PROBLEMS[p].key));
+    }, 9000);
+  }
+
+  async function fix(p) {
+    if (job.fixed.includes(p) || job.fixing.includes(p)) return;
+    const j = job;
+    j.fixing.push(p);
+    if (p === 'flat') { j.svg.querySelectorAll('.flat').forEach((g) => g.classList.remove('flat')); await wait(1300); }
+    if (p === 'fuel') { needle.style.transition = 'transform 1.4s ease-in-out'; needle.style.transform = 'rotate(90deg)'; await wait(1400); }
+    if (p === 'smoke') {
+      const w = svgEl('text', { x: j.smokeAt.x, y: j.smokeAt.y, class: 'spin', 'font-size': 44, 'text-anchor': 'middle', 'dominant-baseline': 'central', stroke: 'none' });
+      w.textContent = '🔧';
+      j.svg.appendChild(w);
+      await wait(900);
+      j.smoke.classList.add('gone');
+      await wait(500);
+      w.remove();
+    }
+    if (j !== job || !alive()) return;
+    j.fixed.push(p);
+    if (pending().length) { say(bravo()); armHint(); } else finish();
+  }
+
+  // everything fixed: celebrate and wave goodbye
+  function finish() {
+    clearTimeout(hintTimer);
+    const v = job.v;
+    later(() => {
+      Sound.play('win'); confetti(); addStar();
+      say(bravo()); say(t('fixed').replace('{n}', vName(v)), S.lang, true);
+      later(() => {
+        Sound.play(v.sound);
+        carBox.style.transition = 'transform 1.5s ease-in-out';
+        carBox.style.transform = 'translateX(130%)';
+        later(() => { number++; start(); }, 1500);
+      }, 2600);
+    }, 500);
+  }
+
+  /** Where a screen point falls on the vehicle drawing, or null if off the vehicle. */
+  function onCar(cx, cy) {
+    const ctm = job.svg.getScreenCTM();
+    if (!ctm) return null;
+    const q = new DOMPoint(cx, cy).matrixTransform(ctm.inverse());
+    const b = job.box, m = 30;
+    return q.x > b.x - m && q.x < b.x + b.width + m && q.y > b.y - m && q.y < b.y + b.height + m ? q : null;
+  }
+
+  function scrub(cx, cy) {
+    if (!job.arrived || !pending().includes('dirty')) return;
+    const q = onCar(cx, cy);
+    if (!q) return;
+    let touched = false;
+    for (const m of job.mud) {
+      if (m.left > 0 && Math.hypot(q.x - m.x, q.y - m.y) < m.r + 30) {
+        m.left = Math.max(0, m.left - 0.07); touched = true;
+        m.el.setAttribute('transform', `translate(${m.x} ${m.y}) scale(${0.6 + 0.4 * m.left})`);
+        m.el.setAttribute('opacity', 0.9 * m.left);
+      }
+    }
+    if (touched && Date.now() - lastScrub > 900) { lastScrub = Date.now(); Sound.play('scrub'); }
+    if (job.mud.every((m) => m.left <= 0)) { Sound.play('pop'); fix('dirty'); }
+  }
+
+  function drop(tool, cx, cy) {
+    armHint();
+    if (!job.arrived || !onCar(cx, cy)) return;
+    if (tool === 'sponge') { scrub(cx, cy); if (pending().includes('dirty')) return; }
+    const p = pending().find((x) => PROBLEMS[x].tool === tool);
+    if (p) {
+      if (tool !== 'sponge') Sound.play(TOOLS[tool].sound);
+      fix(p);
+    } else if (pending().length) {
+      Sound.play('oops');
+      say(t('useTool').replace('{n}', t(TOOLS[PROBLEMS[pending()[0]].tool].key)));
+    }
+  }
+
+  // tools: tap = say its name, drag = carry it onto the vehicle
+  app.querySelectorAll('.tool').forEach((btn) => {
+    const tool = btn.dataset.tool;
+    let down = null, ghost = null;
+    const place = (e) => { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; };
+    btn.onpointerdown = (e) => { down = { x: e.clientX, y: e.clientY }; try { btn.setPointerCapture(e.pointerId); } catch {} };
+    btn.onpointermove = (e) => {
+      if (!down) return;
+      if (!ghost && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) {
+        ghost = document.createElement('div');
+        ghost.className = 'tool-drag';
+        ghost.innerHTML = TOOLS[tool].icon;
+        document.body.appendChild(ghost);
+        btn.classList.add('dim');
+        armHint();
+      }
+      if (ghost) { place(e); if (tool === 'sponge') scrub(e.clientX, e.clientY); }
+    };
+    btn.onpointerup = (e) => {
+      if (!down) return;
+      down = null;
+      if (ghost) { ghost.remove(); ghost = null; btn.classList.remove('dim'); drop(tool, e.clientX, e.clientY); }
+      else { armHint(); say(t(TOOLS[tool].key)); }
+    };
+    btn.onpointercancel = () => { down = null; ghost?.remove(); ghost = null; btn.classList.remove('dim'); };
+  });
+
+  start();
 }
 
 // ---------- start ----------
@@ -397,3 +652,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 home();
+// greet the child (browsers that block speech before the first tap stay quiet; tapping the logo says it again)
+setTimeout(() => say(hello()), 600);
