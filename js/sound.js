@@ -151,6 +151,24 @@ const Sound = (() => {
         });
       });
     },
+    music() { // ice cream truck jingle (original little tune)
+      const t = ac().currentTime;
+      [523, 659, 784, 659, 880, 784, 659, 784, 1047].forEach((f, i) => {
+        const s = i * 0.2, d = i === 8 ? 0.5 : 0.18, g = out(0);
+        fade(g, t + s, d, 0.12);
+        const o = osc('square', f, filter('lowpass', 2200, g)); o.start(t + s); o.stop(t + s + d);
+      });
+    },
+    sonar() { // submarine "ping"
+      const t = ac().currentTime;
+      [[0, 0.3], [1.3, 0.1]].forEach(([s, v]) => {
+        const g = out(0);
+        g.gain.setValueAtTime(0.0001, t + s);
+        g.gain.exponentialRampToValueAtTime(v, t + s + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + s + 1.2);
+        const o = osc('sine', 1400, g); o.start(t + s); o.stop(t + s + 1.2);
+      });
+    },
     pop() { // piece snaps in place
       const t = ac().currentTime, g = out(0); fade(g, t, 0.15, 0.3);
       const o = osc('sine', 500, g); o.frequency.exponentialRampToValueAtTime(1100, t + 0.12);

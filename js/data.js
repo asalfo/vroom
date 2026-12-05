@@ -5,7 +5,7 @@
  * Add one object to the VEHICLES list at the bottom of this file:
  *   id     unique word, no spaces
  *   cat    'work' | 'rescue' | 'city' | 'travel'  (or add a new one in CATEGORIES)
- *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket' | 'bell'
+ *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket' | 'bell' | 'music' | 'sonar'
  *   name   { es, fr, en }   es/fr WITH article ("el tractor"), en WITHOUT ("tractor")
  *   use    { es, fr, en }   one short sentence: what the vehicle does
  *   svg    the drawing, in a 400 x 300 box. Wrap each tappable part in
@@ -78,6 +78,10 @@ const PARTS = {
   pantograph: { es: 'el pantógrafo', fr: 'le pantographe', en: 'pantograph' },
   reel: { es: 'el molinete', fr: 'le rabatteur', en: 'reel' },
   pipe: { es: 'el tubo', fr: 'le tube', en: 'pipe' },
+  loader: { es: 'la pala cargadora', fr: 'le godet chargeur', en: 'front loader' },
+  icecream: { es: 'el helado', fr: 'la glace', en: 'ice cream' },
+  periscope: { es: 'el periscopio', fr: 'le périscope', en: 'periscope' },
+  propeller: { es: 'la hélice', fr: "l'hélice", en: 'propeller' },
 };
 
 // ---------- vehicles ----------
@@ -109,6 +113,22 @@ const VEHICLES = [
       G('cabin', R(55, 165, 200, 50, '#f5b800', 8) + R(70, 95, 95, 75, '#f5b800', 10) + R(83, 108, 60, 48, GLASS)) +
       G('arm', L('M225 155 L292 78', 7, '#888') + P('M200 180 L228 168 L318 62 L296 46 Z', '#f5b800') + P('M296 46 L320 62 L352 150 L330 158 Z', '#f5b800') + C(308, 54, 8, '#555')) +
       G('bucket', P('M322 148 L378 150 L372 198 L342 208 L318 182 Z', '#7a7a7a')),
+  },
+  {
+    id: 'backhoe', cat: 'work', sound: 'engine',
+    name: { es: 'la retroexcavadora', fr: 'la tractopelle', en: 'digger loader' },
+    use: {
+      es: 'La retroexcavadora tiene dos palas: una delante para cargar y otra detrás para cavar.',
+      fr: "La tractopelle a deux godets : un devant pour charger et un derrière pour creuser.",
+      en: 'The digger loader has two buckets: one at the front to scoop and one at the back to dig.',
+    },
+    svg:
+      G('arm', P('M100 172 L82 160 L30 82 L50 70 Z', '#f5b800') + P('M30 82 L50 70 L64 150 L44 154 Z', '#f5b800') + C(40, 76, 7, '#555')) +
+      G('bucket', P('M28 150 L72 148 L66 186 L40 192 Z', '#777')) +
+      R(85, 150, 195, 62, '#f5b800', 10) +
+      G('cabin', R(145, 70, 92, 82, '#f5b800', 8) + R(157, 82, 68, 52, GLASS)) +
+      G('loader', P('M250 160 L332 192 L326 206 L244 176 Z', '#f5b800') + P('M318 178 L382 178 L386 240 L332 240 Q314 224 318 178 Z', '#777')) +
+      G('wheel', W(135, 222, 40) + W(262, 232, 30)),
   },
   {
     id: 'bulldozer', cat: 'work', sound: 'engine',
@@ -348,6 +368,22 @@ const VEHICLES = [
       G('headlight', C(300, 126, 11, '#ffe066')),
   },
   {
+    id: 'icecream', cat: 'city', sound: 'music',
+    name: { es: 'el camión de los helados', fr: 'le camion de glaces', en: 'ice cream truck' },
+    use: {
+      es: 'El camión de los helados pone música y vende helados ricos en verano. ¡Mmm!',
+      fr: "Le camion de glaces joue de la musique et vend de bonnes glaces en été. Miam !",
+      en: 'The ice cream truck plays music and sells yummy ice cream in summer. Yum!',
+    },
+    svg:
+      G('icecream', P('M135 46 L175 46 L155 74 Z', '#d9a066') + C(145, 40, 13, '#ff8fb8') + C(165, 40, 13, '#8b5a2b') + C(155, 25, 13, '#fff2a8')) +
+      P('M20 225 L20 90 Q20 75 35 75 L272 75 L272 225 Z', '#ffc2da') +
+      P('M270 110 L320 110 L365 165 L365 225 L270 225 Z', '#ffc2da') + R(22, 182, 341, 12, '#fff', 0) +
+      G('cabin', P('M282 122 L316 122 L346 162 L282 162 Z', GLASS)) +
+      G('window', R(70, 108, 150, 58, GLASS, 6) + P('M58 96 L232 96 L244 116 L46 116 Z', '#e63b2e') + L('M90 96 L86 116 M125 96 L123 116 M160 96 L160 116 M195 96 L197 116', 3)) +
+      G('wheel', W(80, 228, 30) + W(310, 228, 30)),
+  },
+  {
     id: 'quad', cat: 'city', sound: 'moto',
     name: { es: 'el quad', fr: 'le quad', en: 'quad bike' },
     use: {
@@ -446,6 +482,22 @@ const VEHICLES = [
       G('window', C(230, 150, 18, '#888') + C(230, 150, 12, GLASS)) +
       G('nose', P('M280 120 Q330 124 362 150 Q330 176 280 180 Z', '#e0241b')) +
       `</g>`,
+  },
+  {
+    id: 'submarine', cat: 'travel', sound: 'sonar',
+    name: { es: 'el submarino', fr: 'le sous-marin', en: 'submarine' },
+    use: {
+      es: 'El submarino nada debajo del agua, muy al fondo del mar, con los peces.',
+      fr: 'Le sous-marin nage sous l\'eau, tout au fond de la mer, avec les poissons.',
+      en: 'The submarine swims under the water, deep down in the sea, with the fish.',
+    },
+    svg:
+      `<rect width="400" height="300" fill="#cdeeff" stroke="none"/>` +
+      C(330, 60, 8, '#fff') + C(350, 35, 5, '#fff') + C(60, 60, 6, '#fff') +
+      G('periscope', L('M226 88 L226 44 L254 44', 9, '#555')) +
+      G('propeller', R(44, 162, 18, 16, '#555', 3) + E(42, 170, 9, 36, '#9a9a9a') + C(42, 170, 5, '#555')) +
+      G('hull', R(168, 82, 84, 52, '#f5c400', 12) + E(205, 172, 150, 56, '#f5c400')) +
+      G('window', [130, 180, 230, 280].map((x) => C(x, 170, 15, '#888') + C(x, 170, 10, GLASS)).join('')),
   },
   {
     id: 'boat', cat: 'travel', sound: 'boat',
