@@ -5,7 +5,7 @@
  * Add one object to the VEHICLES list at the bottom of this file:
  *   id     unique word, no spaces
  *   cat    'work' | 'rescue' | 'city' | 'travel'  (or add a new one in CATEGORIES)
- *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket' | 'bell' | 'music' | 'sonar' | 'hum' | 'burner' | 'ring' | 'whoosh'
+ *   sound  'engine' | 'siren' | 'police' | 'horn' | 'moto' | 'train' | 'plane' | 'heli' | 'boat' | 'beep' | 'rocket' | 'bell' | 'music' | 'sonar' | 'hum' | 'burner' | 'ring' | 'whoosh' | 'monster'
  *   name   { es, fr, en }   es/fr WITH article ("el tractor"), en WITHOUT ("tractor")
  *   use    { es, fr, en }   one short sentence: what the vehicle does
  *   svg    the drawing, in a 400 x 300 box. Wrap each tappable part in
@@ -95,6 +95,8 @@ const PARTS = {
   sign: { es: 'el cartel', fr: "l'enseigne", en: 'taxi sign' },
   deck: { es: 'la plataforma', fr: 'le plateau', en: 'deck' },
   pedals: { es: 'los pedales', fr: 'les pédales', en: 'pedals', pl: true },
+  body: { es: 'la carrocería', fr: 'la carrosserie', en: 'body' },
+  suspension: { es: 'la suspensión', fr: 'la suspension', en: 'suspension' },
 };
 
 // ---------- vehicles ----------
@@ -492,6 +494,23 @@ const VEHICLES = [
       G('cabin', P('M282 122 L316 122 L346 162 L282 162 Z', GLASS)) +
       G('window', R(70, 108, 150, 58, GLASS, 6) + P('M58 96 L232 96 L244 116 L46 116 Z', '#e63b2e') + L('M90 96 L86 116 M125 96 L123 116 M160 96 L160 116 M195 96 L197 116', 3)) +
       G('wheel', W(80, 228, 30) + W(310, 228, 30)),
+  },
+  {
+    id: 'monstertruck', cat: 'city', sound: 'monster',
+    name: { es: 'el camión monstruo', fr: 'le monster truck', en: 'monster truck' },
+    use: {
+      es: 'El camión monstruo tiene ruedas gigantes. ¡Salta muy alto y pasa por encima de los coches!',
+      fr: 'Le monster truck a des roues géantes. Il saute très haut et passe par-dessus les voitures !',
+      en: 'The monster truck has giant wheels. It jumps really high and drives over cars!',
+    },
+    svg:
+      G('exhaust', R(168, 14, 11, 50, '#bbb', 4) + R(184, 20, 11, 44, '#bbb', 4)) +
+      G('suspension', R(80, 140, 50, 12, '#555', 4) + R(275, 140, 50, 12, '#555', 4) +
+        L('M105 142 L93 132 L117 122 L93 112 L117 102 L105 96 M300 142 L288 132 L312 122 L288 112 L312 102 L300 96', 6, '#ff8a00')) +
+      G('body', P('M40 108 L40 76 L150 74 L186 30 L266 30 L296 70 L364 78 Q380 80 380 96 L380 108 Z', '#7b3fd1') +
+        P('M46 104 L70 86 L80 99 L104 82 L114 99 L140 86 L152 104 Z', '#ff8a00') + E(373, 90, 6, 5, '#ffe066')) +
+      G('window', P('M196 40 L258 40 L282 70 L196 70 Z', GLASS)) +
+      G('wheel', W(105, 220, 72, '#e0e0e0') + W(300, 220, 72, '#e0e0e0')),
   },
   {
     id: 'quad', cat: 'city', sound: 'moto',

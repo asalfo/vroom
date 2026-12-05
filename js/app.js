@@ -10,13 +10,13 @@ const LANGS = [
 const S = {
   lang: localStorage.getItem('vroom.lang') || 'es',
   stars: +localStorage.getItem('vroom.stars') || 0,
-  pieces: +localStorage.getItem('vroom.pieces') || 4,
+  level: localStorage.getItem('vroom.level') || 'easy',
   cat: 'all',
 };
 const save = () => {
   localStorage.setItem('vroom.lang', S.lang);
   localStorage.setItem('vroom.stars', S.stars);
-  localStorage.setItem('vroom.pieces', S.pieces);
+  localStorage.setItem('vroom.level', S.level);
 };
 
 // ---------- texts ----------
@@ -202,13 +202,21 @@ function detail(id) {
 // ======================================================================
 // PUZZLE
 // ======================================================================
-const LEVELS = { 4: [2, 2], 6: [3, 2], 9: [3, 3] };
+// puzzle difficulty: grid size, how visible the guide picture is, how close a piece must be to snap
+const LEVELS = {
+  easy: { cols: 2, rows: 2, stars: '⭐', ghost: 'color', snap: 0.45, name: { es: 'Fácil', fr: 'Facile', en: 'Easy' } },
+  medium: { cols: 3, rows: 2, stars: '⭐⭐', ghost: 'grey', snap: 0.35, name: { es: 'Medio', fr: 'Moyen', en: 'Medium' } },
+  hard: { cols: 4, rows: 3, stars: '⭐⭐⭐', ghost: 'none', snap: 0.3, name: { es: 'Difícil', fr: 'Difficile', en: 'Hard' } },
+};
+if (!LEVELS[S.level]) S.level = 'easy';
 function levelButtons() {
-  return `<div class="levels">${Object.keys(LEVELS).map((n) =>
-    `<button class="lvl ${+n === S.pieces ? 'on' : ''}" data-n="${n}">🧩<b>${n}</b></button>`).join('')}</div>`;
+  return `<div class="levels">${Object.entries(LEVELS).map(([k, l]) =>
+    `<button class="lvl lvl-${k} ${k === S.level ? 'on' : ''}" data-lvl="${k}"><span>${l.stars}</span><b>${l.name[S.lang]}</b></button>`).join('')}</div>`;
 }
 function bindLevels(rerender) {
-  app.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { S.pieces = +b.dataset.n; save(); rerender(); }));
+  app.querySelectorAll('[data-lvl]').forEach((b) => (b.onclick = () => {
+    S.level = b.dataset.lvl; save(); say(LEVELS[S.level].name[S.lang]); rerender();
+  }));
 }
 
 function puzzlePick() {
@@ -224,7 +232,7 @@ let curPuzzle = null;
 function puzzle(id) {
   curPuzzle = id;
   const v = byId(id);
-  const [cols, rows] = LEVELS[S.pieces];
+  const { cols, rows, ghost, snap } = LEVELS[S.level];
   app.className = 'screen puzzle';
   app.innerHTML = topbar(true, levelButtons()) + '<div class="play"></div>';
   bindBack(() => go(puzzlePick));
@@ -244,7 +252,7 @@ function puzzle(id) {
   const board = document.createElement('div');
   board.className = 'board';
   Object.assign(board.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' });
-  board.innerHTML = svgOf(v, 'ghost') + Array.from({ length: cols * rows }, (_, i) =>
+  board.innerHTML = (ghost === 'none' ? '' : svgOf(v, 'ghost ghost-' + ghost)) + Array.from({ length: cols * rows }, (_, i) =>
     `<div class="slot" style="left:${(i % cols) * pw}px;top:${Math.floor(i / cols) * ph}px;width:${pw}px;height:${ph}px"></div>`).join('');
   play.appendChild(board);
 
@@ -297,7 +305,7 @@ function puzzle(id) {
       if (!dragging) return;
       dragging = false; el.classList.remove('drag');
       const dist = Math.hypot(el.offsetLeft - target.x, el.offsetTop - target.y);
-      if (dist < Math.max(pw, ph) * 0.35) {
+      if (dist < Math.max(pw, ph) * snap) {
         el.style.left = target.x + 'px'; el.style.top = target.y + 'px';
         el.classList.add('done'); el.style.zIndex = 1; el.onpointerdown = null;
         Sound.play('pop');

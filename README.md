@@ -5,7 +5,7 @@ Everything is spoken aloud, so the child does not need to read.
 
 ## Games
 - **🔍 Descubrir:** browse the vehicles, hear their names in 3 languages, tap the parts, hear what each one does, play its sound.
-- **🧩 Puzle:** rebuild a vehicle with 4, 6 or 9 pieces.
+- **🧩 Puzle:** rebuild a vehicle. Three levels: ⭐ Fácil (4 pieces, colour guide picture), ⭐⭐ Medio (6 pieces, faint grey guide), ⭐⭐⭐ Difícil (12 pieces, no guide).
 - **❓ ¿Dónde está?:** "¿Dónde está la grúa?" Pick the right one out of 3.
 - **👆 Las partes:** "¿Dónde está el gancho?" Tap the right part.
 
