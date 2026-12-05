@@ -86,6 +86,7 @@ const PARTS = {
   envelope: { es: 'el globo', fr: "l'enveloppe", en: 'balloon' },
   basket: { es: 'la cesta', fr: 'la nacelle', en: 'basket' },
   ropes: { es: 'las cuerdas', fr: 'les cordes', en: 'ropes', pl: true },
+  sign: { es: 'el cartel', fr: "l'enseigne", en: 'taxi sign' },
 };
 
 // ---------- vehicles ----------
@@ -324,6 +325,38 @@ const VEHICLES = [
       G('wheel', W(100, 236, 30) + W(180, 236, 30) + W(318, 236, 30)),
   },
   {
+    id: 'recycling', cat: 'city', sound: 'engine',
+    name: { es: 'el camión de reciclaje', fr: 'le camion de recyclage', en: 'recycling truck' },
+    use: {
+      es: 'El camión de reciclaje separa el plástico, el papel y el vidrio para hacer cosas nuevas.',
+      fr: 'Le camion de recyclage trie le plastique, le papier et le verre pour fabriquer de nouvelles choses.',
+      en: 'The recycling truck sorts plastic, paper and glass so they can be made into new things.',
+    },
+    svg:
+      R(40, 215, 330, 14, '#555', 4) +
+      G('container', R(58, 85, 210, 137, '#f2f2f2', 8) + R(72, 100, 56, 105, '#ffd400', 6) + R(135, 100, 56, 105, '#2f7fd6', 6) + R(198, 100, 56, 105, '#4bb543', 6)) +
+      G('bin', R(12, 135, 40, 58, '#ffd400', 5) + R(8, 126, 48, 12, '#d9b400', 4) + L('M52 155 L60 155', 6)) +
+      G('cabin', cab(268, '#2f7fd6')) +
+      G('wheel', W(100, 236, 30) + W(180, 236, 30) + W(318, 236, 30)),
+  },
+  {
+    id: 'taxi', cat: 'city', sound: 'horn',
+    name: { es: 'el taxi', fr: 'le taxi', en: 'taxi' },
+    use: {
+      es: 'El taxi lleva a la gente a donde quiere ir. ¡Solo hay que levantar la mano!',
+      fr: 'Le taxi emmène les gens là où ils veulent aller. Il suffit de lever la main !',
+      en: 'The taxi takes people wherever they want to go. Just raise your hand!',
+    },
+    svg:
+      P('M28 222 L28 205 Q28 162 80 156 L132 110 L262 110 L318 156 Q376 162 376 205 L376 222 Z', '#f5c400') +
+      [44, 92, 140, 188, 236, 284, 332].map((x) => R(x, 196, 14, 12, '#2b2b2b', 0)).join('') +
+      G('sign', R(165, 88, 64, 22, '#fff', 5) + `<text x="197" y="105" font-size="16" font-weight="bold" text-anchor="middle" fill="#2b2b2b" stroke="none" font-family="Arial, sans-serif">TAXI</text>`) +
+      G('window', P('M142 120 L196 120 L196 154 L106 154 Z', GLASS) + P('M206 120 L256 120 L298 154 L206 154 Z', GLASS)) +
+      G('door', R(150, 158, 90, 58, T, 5) + R(212, 170, 16, 5, '#555', 2)) +
+      G('headlight', E(364, 180, 9, 7, '#ffe066')) +
+      G('wheel', W(100, 222, 33) + W(300, 222, 33)),
+  },
+  {
     id: 'bus', cat: 'city', sound: 'horn',
     name: { es: 'el autobús escolar', fr: 'le bus scolaire', en: 'school bus' },
     use: {
@@ -370,6 +403,24 @@ const VEHICLES = [
       G('seat', P('M100 148 Q140 135 178 142 L176 158 Q138 156 104 162 Z', '#333')) +
       G('handlebar', L('M262 160 L288 100 L318 92', 9, '#333')) +
       G('headlight', C(300, 126, 11, '#ffe066')),
+  },
+  {
+    id: 'scooter', cat: 'city', sound: 'moto',
+    name: { es: 'el escúter', fr: 'le scooter', en: 'scooter' },
+    use: {
+      es: 'El escúter es una moto pequeña para ir por la ciudad. ¡Ponte el casco!',
+      fr: 'Le scooter est une petite moto pour rouler en ville. Mets ton casque !',
+      en: 'The scooter is a little motorbike for riding around the city. Wear a helmet!',
+    },
+    svg:
+      G('wheel', W(95, 230, 32) + W(300, 230, 32)) +
+      L('M288 200 L300 230', 9, '#555') +
+      P('M58 206 Q58 146 130 140 L215 140 L226 200 Z', '#7fd1c7') +
+      R(200, 194, 84, 14, '#7fd1c7', 6) +
+      P('M264 206 L278 100 L300 100 L298 206 Z', '#7fd1c7') +
+      G('seat', P('M95 140 Q140 122 206 132 L206 142 L95 146 Z', '#333')) +
+      G('handlebar', L('M286 100 L286 78 L262 72 M286 78 L310 72', 8, '#333')) +
+      G('headlight', C(291, 116, 10, '#ffe066')),
   },
   {
     id: 'icecream', cat: 'city', sound: 'music',
