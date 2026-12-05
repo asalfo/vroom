@@ -22,6 +22,8 @@ sealed interface Screen {
     data class Puzzle(val id: String) : Screen
     data object Quiz : Screen
     data object Parts : Screen
+    data object Workshop : Screen
+    data object Settings : Screen
 }
 
 /** Where the back arrow (and the phone's back gesture) goes from each screen. */
@@ -59,9 +61,16 @@ class AppState(context: Context) {
         private set
     var cat by mutableStateOf("all")
 
+    /** The child's name (Settings); the voice uses it to greet and congratulate. Empty = no name. */
+    var childName by mutableStateOf(prefs.getString("name", "") ?: "")
+        private set
+
     /** Bumped every time a star is won (the star counter jumps) and confetti should fall. */
     var starBump by mutableIntStateOf(0)
         private set
+    /** Said "hello" since the app was opened? (greet the child once per launch) */
+    var greeted = false
+
     var confetti by mutableIntStateOf(0)
         private set
     var confettiCount = 40
@@ -77,6 +86,11 @@ class AppState(context: Context) {
     fun setLanguage(id: String) {
         lang = id
         prefs.edit { putString("lang", id) }
+    }
+
+    fun updateChildName(name: String) {
+        childName = name.take(30)
+        prefs.edit { putString("name", childName.trim()) }
     }
 
     fun chooseLevel(l: Level) {
@@ -100,6 +114,17 @@ class AppState(context: Context) {
     fun tr(text: L10n, l: String = lang) = text[l] ?: ""
     fun vName(v: Vehicle, l: String = lang) = v.name[l] ?: v.id
     fun pName(part: String, l: String = lang) = data.parts[part]?.name?.get(l) ?: part
+    /** "¡Hola, Mateo! ¿A qué jugamos?" — or without a name if none was entered. */
+    fun hello() = named("hello")
+
+    /** "¡Muy bien, Mateo!" */
+    fun bravo() = named("bravo")
+
+    private fun named(key: String): String {
+        val n = childName.trim()
+        return if (n.isEmpty()) t(key) else t(key + "Name").replace("{name}", n)
+    }
+
     fun where(name: String, plural: Boolean, l: String = lang) = t(if (plural) "wherePl" else "where", l).replace("{n}", name)
     fun say(text: String, l: String = lang, queue: Boolean = false) = speaker.say(text, l, queue)
 

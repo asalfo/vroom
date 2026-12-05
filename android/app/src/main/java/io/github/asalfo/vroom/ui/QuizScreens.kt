@@ -78,7 +78,7 @@ fun QuizScreen() {
         if (v == target) {
             solved = true
             app.sounds.play("win"); app.celebrate(25); app.addStar()
-            app.say(app.t("bravo")); app.say(cap(app.vName(target)), queue = true)
+            app.say(app.bravo()); app.say(cap(app.vName(target)), queue = true)
         } else {
             app.sounds.play("oops")
             app.say(app.t("thatIs").replace("{n}", app.vName(v))); app.say(app.t("again"), queue = true)
@@ -152,7 +152,7 @@ fun PartsScreen() {
                 if (p == part) {
                     solved = true
                     app.sounds.play("win"); app.celebrate(25); app.addStar()
-                    app.say(app.t("bravo")); app.say(cap(app.pName(p)), queue = true)
+                    app.say(app.bravo()); app.say(cap(app.pName(p)), queue = true)
                 } else {
                     wrong = p
                     app.sounds.play("oops")

@@ -30,7 +30,9 @@ import io.github.asalfo.vroom.ui.PartsScreen
 import io.github.asalfo.vroom.ui.PuzzlePickScreen
 import io.github.asalfo.vroom.ui.PuzzleScreen
 import io.github.asalfo.vroom.ui.QuizScreen
+import io.github.asalfo.vroom.ui.SettingsScreen
 import io.github.asalfo.vroom.ui.SkyBrush
+import io.github.asalfo.vroom.ui.WorkshopScreen
 import io.github.asalfo.vroom.ui.big
 
 class MainActivity : ComponentActivity() {
@@ -56,6 +58,8 @@ class MainActivity : ComponentActivity() {
                             is Screen.Puzzle -> PuzzleScreen(s.id)
                             Screen.Quiz -> QuizScreen()
                             Screen.Parts -> PartsScreen()
+                            Screen.Workshop -> WorkshopScreen()
+                            Screen.Settings -> SettingsScreen()
                         }
                     }
                     ConfettiLayer()

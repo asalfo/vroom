@@ -1,0 +1,88 @@
+package io.github.asalfo.vroom.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import io.github.asalfo.vroom.LocalApp
+import io.github.asalfo.vroom.Screen
+
+/** Settings for the grown-ups: the child's name (used to greet and congratulate him). */
+@Composable
+fun SettingsScreen() {
+    val app = LocalApp.current
+    val context = LocalContext.current
+    val focus = LocalFocusManager.current
+
+    fun done() {
+        focus.clearFocus()
+        app.go(Screen.Home)
+        app.say(app.hello())
+    }
+
+    Column(Modifier.fillMaxSize().then(ScreenPad)) {
+        TopBar(app::back) { Text("⚙️ ${app.t("settings")}", style = big(26)) }
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Column(
+                Modifier.widthIn(max = 520.dp).fillMaxWidth()
+                    .background(Color.White, RoundedCornerShape(26.dp)).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("👦 ${app.t("playerName")}", style = big(24))
+                OutlinedTextField(
+                    value = app.childName,
+                    onValueChange = app::updateChildName,
+                    singleLine = true,
+                    textStyle = big(30),
+                    placeholder = { Text("Mateo", style = big(30, Color(0x55000000))) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { done() }),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Orange, cursorColor = Orange),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    Chunky({ app.say(app.hello()) }, Modifier.size(76.dp)) { Text("🔊", style = big(34)) }
+                }
+            }
+
+            if (app.speaker.missing.value.isNotEmpty()) {
+                // this phone lacks a voice for one of the languages: link to the download screen
+                Chunky(
+                    { runCatching { context.startActivity(app.speaker.installVoicesIntent()) } },
+                    Modifier.widthIn(max = 520.dp).fillMaxWidth(),
+                ) { Text("🔇 ➜ 🔊", style = big(30), modifier = Modifier.padding(16.dp)) }
+            }
+
+            Chunky(::done, Modifier.size(140.dp, 90.dp), color = Green, shape = RoundedCornerShape(30.dp), depth = 8.dp) {
+                Text("✔", style = big(48, Color.White))
+            }
+        }
+    }
+}

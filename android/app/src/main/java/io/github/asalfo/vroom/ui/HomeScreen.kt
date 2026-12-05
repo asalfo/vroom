@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import io.github.asalfo.vroom.LANGS
 import io.github.asalfo.vroom.LocalApp
 import io.github.asalfo.vroom.Screen
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 fun HomeScreen() {
@@ -47,8 +49,12 @@ fun HomeScreen() {
     BoxWithConstraints(Modifier.fillMaxSize().then(ScreenPad)) {
         val landscape = maxWidth > maxHeight
         val short = maxHeight < 500.dp
+        LaunchedEffect(Unit) {
+            // greet the child by name once, when the app opens
+            if (!app.greeted) { app.greeted = true; delay(600); app.say(app.hello()) }
+        }
         Column(Modifier.fillMaxSize()) {
-            TopBar(null) {
+            TopBar({ app.go(Screen.Settings) }, backIcon = "⚙️") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     for (l in LANGS) {
                         val on = l.id == app.lang
@@ -58,7 +64,7 @@ fun HomeScreen() {
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(if (on) Color.White else Color(0x88FFFFFF))
                                 .alpha(if (on) 1f else 0.55f)
-                                .clickable { app.setLanguage(l.id); app.say(app.t("hello")) },
+                                .clickable { app.setLanguage(l.id); app.say(app.hello()) },
                             contentAlignment = Alignment.Center,
                         ) { Text(l.flag, style = big(34)) }
                     }
@@ -79,6 +85,7 @@ fun HomeScreen() {
                 Triple("🧩", "puzzle", Orange) to Screen.PuzzlePick,
                 Triple("❓", "quiz", Blue) to Screen.Quiz,
                 Triple("👆", "findPart", Pink) to Screen.Parts,
+                Triple("🔧", "workshop", Purple) to Screen.Workshop,
             )
             val rows = if (landscape) listOf(games) else games.chunked(2)
             Column(

@@ -239,6 +239,42 @@ const Sound = (() => {
       const o = osc('triangle', 330, g); o.frequency.linearRampToValueAtTime(220, t + 0.3);
       o.start(t); o.stop(t + 0.35);
     },
+    // ---- workshop tools ----
+    clank() { // wrench tightening a bolt: ratchet clicks, then a metal "clang"
+      const t = ac().currentTime;
+      for (let i = 0; i < 6; i++) {
+        const g = out(0); fade(g, t + i * 0.11, 0.06, 0.25);
+        noise(filter('bandpass', 3200, g), 0.06).start(t + i * 0.11);
+      }
+      [880, 1320, 2050].forEach((f) => {
+        const g = out(0); g.gain.setValueAtTime(0.12, t + 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+        const o = osc('sine', f, g); o.start(t + 0.75); o.stop(t + 1.5);
+      });
+    },
+    pump() { // air pump: three "pssht" strokes
+      const t = ac().currentTime;
+      [0, 0.45, 0.9].forEach((s) => {
+        const g = out(0); fade(g, t + s, 0.35, 0.3);
+        const f = filter('bandpass', 1800, g); f.Q.value = 0.7;
+        f.frequency.setValueAtTime(1200, t + s); f.frequency.linearRampToValueAtTime(3500, t + s + 0.3);
+        noise(f, 0.35).start(t + s);
+      });
+    },
+    scrub() { // sponge rubbing: swishy noise going back and forth
+      const t = ac().currentTime, d = 0.9, g = out(0); fade(g, t, d, 0.25);
+      const f = filter('bandpass', 900, g); f.Q.value = 1.5;
+      for (let i = 0; i < 6; i++) f.frequency.setValueAtTime(i % 2 ? 1500 : 800, t + i * 0.15);
+      noise(f, d).start(t);
+    },
+    glug() { // fuel pouring: bubbly "glug glug"
+      const t = ac().currentTime;
+      for (let i = 0; i < 7; i++) {
+        const s = t + i * 0.2, g = out(0); fade(g, s, 0.14, 0.28);
+        const o = osc('sine', 180, g);
+        o.frequency.setValueAtTime(160 + (i % 3) * 30, s); o.frequency.exponentialRampToValueAtTime(420, s + 0.12);
+        o.start(s); o.stop(s + 0.14);
+      }
+    },
   };
 
   return { names: Object.keys(sounds), play: (name) => { try { (sounds[name] || sounds.engine)(); } catch (e) { console.warn(e); } } };

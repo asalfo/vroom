@@ -30,8 +30,11 @@ import kotlin.math.min
 const val VIEW_W = 400f
 const val VIEW_H = 300f
 
-/** Per-part animation: grow (pulse) or tilt (wobble) around the part's centre. */
-data class PartFx(val scale: Float = 1f, val degrees: Float = 0f)
+/**
+ * Per-part animation: grow (pulse), tilt (wobble) or squash ([scaleY], e.g. a flat tyre).
+ * Scaling happens around the part's centre, or around its bottom edge with [fromBottom].
+ */
+data class PartFx(val scale: Float = 1f, val degrees: Float = 0f, val scaleY: Float = 1f, val fromBottom: Boolean = false)
 
 /**
  * A vehicle ready to draw: every shape turned once into a Path, plus what's needed to find
@@ -79,11 +82,18 @@ class VehicleArt(shapes: List<Shape>) {
         )
     }
 
-    /** Centre of each tappable part, used as the pivot for pulse/wobble animations. */
-    private val partCentre: Map<String, Offset> = items.filter { it.part != null }.groupBy { it.part!! }.mapValues { (_, list) ->
-        val b = list.map { it.path.getBounds() }.reduce { a, c -> Rect(min(a.left, c.left), min(a.top, c.top), maxOf(a.right, c.right), maxOf(a.bottom, c.bottom)) }
-        b.center
+    /** Box around each tappable part (picture coordinates); its centre is the pivot for animations. */
+    val partBounds: Map<String, Rect> = items.filter { it.part != null }.groupBy { it.part!! }.mapValues { (_, list) ->
+        list.map { it.path.getBounds() }.reduce(::union)
     }
+
+    /** Box around the whole drawing. */
+    val bounds: Rect = items.filter { it.text == null }.map { it.path.getBounds() }.reduce(::union)
+
+    /** Every separate shape of a part, e.g. each wheel on its own. */
+    fun shapeBounds(part: String): List<Rect> = items.filter { it.part == part && it.text == null }.map { it.path.getBounds() }
+
+    private fun union(a: Rect, c: Rect) = Rect(min(a.left, c.left), min(a.top, c.top), maxOf(a.right, c.right), maxOf(a.bottom, c.bottom))
 
     // ---------- hit testing ----------
     private val regions: List<Pair<String, Region>> by lazy {
@@ -145,9 +155,10 @@ class VehicleArt(shapes: List<Shape>) {
 
     private inline fun DrawScope.withPartFx(item: Item, fx: (String) -> PartFx?, block: DrawScope.() -> Unit) {
         val f = item.part?.let(fx)
-        if (f == null || (f.scale == 1f && f.degrees == 0f)) { block(); return }
-        val c = partCentre[item.part] ?: Offset.Zero
-        withTransform({ scale(f.scale, f.scale, c); rotate(f.degrees, c) }) { block() }
+        if (f == null || (f.scale == 1f && f.degrees == 0f && f.scaleY == 1f)) { block(); return }
+        val b = partBounds[item.part] ?: return block()
+        val c = if (f.fromBottom) Offset(b.center.x, b.bottom) else b.center
+        withTransform({ scale(f.scale, f.scale * f.scaleY, c); rotate(f.degrees, c) }) { block() }
     }
 
     private fun DrawScope.drawText(s: Shape) = drawIntoCanvas { canvas ->

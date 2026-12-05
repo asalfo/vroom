@@ -60,6 +60,24 @@ const TXT = {
   medium: { es: 'Medio', fr: 'Moyen', en: 'Medium' },
   hard: { es: 'Difícil', fr: 'Difficile', en: 'Hard' },
   hello: { es: '¡Hola! ¿A qué jugamos?', fr: 'Coucou ! On joue à quoi ?', en: 'Hello! What shall we play?' },
+  // with the child's name (settings)
+  helloName: { es: '¡Hola, {name}! ¿A qué jugamos?', fr: 'Coucou {name} ! On joue à quoi ?', en: 'Hello {name}! What shall we play?' },
+  bravoName: { es: '¡Muy bien, {name}!', fr: 'Bravo {name} !', en: 'Great job, {name}!' },
+  settings: { es: 'Ajustes', fr: 'Réglages', en: 'Settings' },
+  playerName: { es: 'Nombre del niño', fr: "Prénom de l'enfant", en: "Child's name" },
+  // workshop game
+  workshop: { es: 'El taller', fr: 'Le garage', en: 'The garage' },
+  arrives: { es: '¡Hola! Aquí llega {n}.', fr: 'Bonjour ! Voici {n}.', en: 'Hello! Here comes the {n}.' },
+  pFlat: { es: '¡Oh no! ¡Tiene las ruedas pinchadas!', fr: 'Oh non ! Les roues sont crevées !', en: 'Oh no! The tyres are flat!' },
+  pDirty: { es: '¡Oh no! ¡Está muy sucio!', fr: 'Oh non ! Il est tout sale !', en: 'Oh no! It is very dirty!' },
+  pSmoke: { es: '¡Oh no! ¡El motor echa humo!', fr: 'Oh non ! Le moteur fume !', en: 'Oh no! The engine is smoking!' },
+  pFuel: { es: '¡Oh no! ¡No tiene gasolina!', fr: "Oh non ! Il n'a plus d'essence !", en: 'Oh no! It has no fuel!' },
+  tPump: { es: 'la bomba de aire', fr: "la pompe à air", en: 'air pump' },
+  tSponge: { es: 'la esponja', fr: "l'éponge", en: 'sponge' },
+  tWrench: { es: 'la llave inglesa', fr: 'la clé à molette', en: 'wrench' },
+  tFuel: { es: 'la gasolina', fr: "l'essence", en: 'fuel can' },
+  useTool: { es: '¡Esa no! Usa {n}.', fr: 'Pas ça ! Prends {n}.', en: 'Not that one! Use the {n}.' },
+  fixed: { es: '¡Arreglado! ¡Adiós, {n}!', fr: 'Réparé ! Au revoir, {n} !', en: 'All fixed! Bye bye, {n}!' },
 };
 
 // ---------- parts dictionary ---------- (pl: plural → "where ARE the …")

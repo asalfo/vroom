@@ -74,6 +74,7 @@ val Green = Color(0xFF4BB543)
 val Blue = Color(0xFF2F7FD6)
 val Pink = Color(0xFFE0457B)
 val Red = Color(0xFFE0241B)
+val Purple = Color(0xFF7B4FD6)
 val Shadow = Color(0x33000000)
 
 val SkyBrush = Brush.verticalGradient(0f to Color(0xFFBFE8FF), 0.55f to Color(0xFFE8F7FF), 1f to Color(0xFFFFE9A8))
@@ -116,7 +117,7 @@ val ScreenPad = Modifier.padding(horizontal = 12.dp)
 @Composable
 fun Header(onBack: () -> Unit, extra: @Composable () -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth >= 600.dp) TopBar(onBack, extra)
+        if (maxWidth >= 600.dp) TopBar(onBack, middle = extra)
         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             TopBar(onBack)
             Box(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = Alignment.Center) { extra() }
@@ -126,7 +127,7 @@ fun Header(onBack: () -> Unit, extra: @Composable () -> Unit) {
 
 /** Top bar: back arrow, something in the middle, and the star counter. */
 @Composable
-fun TopBar(onBack: (() -> Unit)?, middle: @Composable () -> Unit = {}) {
+fun TopBar(onBack: (() -> Unit)?, backIcon: String = "◀", middle: @Composable () -> Unit = {}) {
     val app = LocalApp.current
     Row(
         Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -134,7 +135,7 @@ fun TopBar(onBack: (() -> Unit)?, middle: @Composable () -> Unit = {}) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (onBack != null) {
-            Chunky(onBack, Modifier.size(64.dp), shape = CircleShape) { Text("◀", style = big(26)) }
+            Chunky(onBack, Modifier.size(64.dp), shape = CircleShape) { Text(backIcon, style = big(26)) }
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { middle() }
         val bump = remember { Animatable(1f) }
