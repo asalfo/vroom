@@ -2,34 +2,82 @@ package io.github.asalfo.vroom
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import io.github.asalfo.vroom.ui.ConfettiLayer
+import io.github.asalfo.vroom.ui.DetailScreen
+import io.github.asalfo.vroom.ui.ExploreScreen
+import io.github.asalfo.vroom.ui.HomeScreen
+import io.github.asalfo.vroom.ui.PartsScreen
+import io.github.asalfo.vroom.ui.PuzzlePickScreen
+import io.github.asalfo.vroom.ui.PuzzleScreen
+import io.github.asalfo.vroom.ui.QuizScreen
+import io.github.asalfo.vroom.ui.SkyBrush
+import io.github.asalfo.vroom.ui.big
 
 class MainActivity : ComponentActivity() {
+
+    private lateinit var app: AppState
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         hideSystemBars()
+        app = AppState(this)
         setContent {
-            // Milestone 0 placeholder: replaced by the real game screens in milestone 2.
-            Box(Modifier.fillMaxSize().background(Color(0xFFFFE9A8)), contentAlignment = Alignment.Center) {
-                Text("Vroom!", color = Color(0xFFFF8A00), fontSize = 72.sp)
+            CompositionLocalProvider(LocalApp provides app, LocalTextStyle provides big(20)) {
+                BackHandler(enabled = app.screen != Screen.Home) { app.back() }
+                Box(Modifier.fillMaxSize().background(SkyBrush)) {
+                    Crossfade(app.screen, Modifier.windowInsetsPadding(WindowInsets.displayCutout), tween(200), label = "screen") { s ->
+                        when (s) {
+                            Screen.Home -> HomeScreen()
+                            Screen.Explore -> ExploreScreen()
+                            is Screen.Detail -> DetailScreen(s.id)
+                            Screen.PuzzlePick -> PuzzlePickScreen()
+                            is Screen.Puzzle -> PuzzleScreen(s.id)
+                            Screen.Quiz -> QuizScreen()
+                            Screen.Parts -> PartsScreen()
+                        }
+                    }
+                    ConfettiLayer()
+                }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        app.speaker.recheck() // a voice may have been installed meanwhile
+    }
+
+    override fun onStop() {
+        super.onStop()
+        app.speaker.stop()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        app.speaker.shutdown()
+        app.sounds.release()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

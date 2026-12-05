@@ -12,7 +12,9 @@ if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProps.load(i
 
 android {
     namespace = "io.github.asalfo.vroom"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "io.github.asalfo.vroom"
@@ -62,7 +64,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
-    implementation("androidx.datastore:datastore-preferences:1.3.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

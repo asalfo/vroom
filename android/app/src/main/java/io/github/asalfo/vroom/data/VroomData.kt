@@ -1,0 +1,88 @@
+package io.github.asalfo.vroom.data
+
+import android.content.Context
+import io.github.asalfo.vroom.draw.VehicleArt
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** A text in the three languages, keyed by "es", "fr", "en". */
+typealias L10n = Map<String, String>
+
+/** One drawing element, exactly as tools/export-android.mjs writes it (coordinates in the 400x300 picture). */
+class Shape(
+    val kind: String,          // r = rect, c = circle, e = ellipse, p = path, t = text
+    val x: Float, val y: Float, val w: Float, val h: Float, val rx: Float,
+    val cx: Float, val cy: Float, val r: Float, val ry: Float,
+    val d: String?,
+    val fill: String?,         // "#rrggbb", "none" or "hit" (invisible but tappable)
+    val stroke: String?,
+    val sw: Float,
+    val part: String?,
+    val rot: List<FloatArray>, // rotations [angle, cx, cy], outermost first
+    val size: Float, val text: String?, val anchor: String?,
+)
+
+class Vehicle(
+    val id: String, val cat: String, val sound: String,
+    val name: L10n, val use: L10n,
+    val parts: List<String>, val shapes: List<Shape>,
+) {
+    val art: VehicleArt by lazy { VehicleArt(shapes) }
+}
+
+class PartInfo(val name: L10n, val plural: Boolean)
+class Category(val id: String, val icon: String, val name: L10n)
+
+class VroomData(
+    val texts: Map<String, L10n>,
+    val categories: List<Category>,
+    val parts: Map<String, PartInfo>,
+    val vehicles: List<Vehicle>,
+) {
+    fun vehicle(id: String) = vehicles.first { it.id == id }
+
+    companion object {
+        /** Reads assets/vroom.json (generated from js/data.js with `npm run android:data`). */
+        fun load(context: Context): VroomData {
+            val json = JSONObject(context.assets.open("vroom.json").bufferedReader().use { it.readText() })
+            val texts = json.getJSONObject("texts").let { o -> o.keys().asSequence().associateWith { l10n(o.getJSONObject(it)) } }
+            val categories = json.getJSONArray("categories").objects().map {
+                Category(it.getString("id"), it.getString("icon"), l10n(it.getJSONObject("name")))
+            }
+            val parts = json.getJSONObject("parts").let { o ->
+                o.keys().asSequence().associateWith { k ->
+                    val p = o.getJSONObject(k)
+                    PartInfo(l10n(p), p.optBoolean("pl", false))
+                }
+            }
+            val vehicles = json.getJSONArray("vehicles").objects().map { v ->
+                Vehicle(
+                    id = v.getString("id"), cat = v.getString("cat"), sound = v.getString("sound"),
+                    name = l10n(v.getJSONObject("name")), use = l10n(v.getJSONObject("use")),
+                    parts = v.getJSONArray("parts").let { a -> List(a.length()) { a.getString(it) } },
+                    shapes = v.getJSONArray("shapes").objects().map(::shape),
+                )
+            }
+            return VroomData(texts, categories, parts, vehicles)
+        }
+
+        private fun l10n(o: JSONObject): L10n = listOf("es", "fr", "en").associateWith { o.optString(it) }
+
+        private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
+
+        private fun JSONObject.f(key: String) = optDouble(key, 0.0).toFloat()
+        private fun JSONObject.s(key: String) = if (has(key)) getString(key) else null
+
+        private fun shape(o: JSONObject) = Shape(
+            kind = o.getString("k"),
+            x = o.f("x"), y = o.f("y"), w = o.f("w"), h = o.f("h"), rx = o.f("rx"),
+            cx = o.f("cx"), cy = o.f("cy"), r = o.f("r"), ry = o.f("ry"),
+            d = o.s("d"), fill = o.s("fill"), stroke = o.s("stroke"), sw = o.f("sw"),
+            part = o.s("part"),
+            rot = o.optJSONArray("rot")?.let { a ->
+                List(a.length()) { i -> a.getJSONArray(i).let { r -> FloatArray(3) { r.getDouble(it).toFloat() } } }
+            } ?: emptyList(),
+            size = o.f("size"), text = o.s("text"), anchor = o.s("anchor"),
+        )
+    }
+}

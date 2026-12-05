@@ -1,0 +1,196 @@
+package io.github.asalfo.vroom.draw
+
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Region
+import android.graphics.Typeface
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.toArgb
+import io.github.asalfo.vroom.data.Shape
+import kotlin.math.min
+
+/** Size of the picture every vehicle is drawn in (same as the website's SVG viewBox). */
+const val VIEW_W = 400f
+const val VIEW_H = 300f
+
+/** Per-part animation: grow (pulse) or tilt (wobble) around the part's centre. */
+data class PartFx(val scale: Float = 1f, val degrees: Float = 0f)
+
+/**
+ * A vehicle ready to draw: every shape turned once into a Path, plus what's needed to find
+ * which part a finger touched. Built lazily per vehicle and kept for the whole run.
+ */
+class VehicleArt(shapes: List<Shape>) {
+
+    private class Item(
+        val path: Path,
+        val fill: Color?,           // null = not filled
+        val tappableFill: Boolean,  // filled area counts for taps (painted or "hit")
+        val stroke: Color?,
+        val sw: Float,
+        val part: String?,
+        val text: Shape?,           // text shapes are drawn with the platform canvas
+        val rot: List<FloatArray>,
+    )
+
+    private val items: List<Item> = shapes.map { s ->
+        val path = when (s.kind) {
+            "r" -> Path().apply { addRoundRect(RoundRect(s.x, s.y, s.x + s.w, s.y + s.h, CornerRadius(s.rx, s.rx))) }
+            "c" -> Path().apply { addOval(Rect(s.cx - s.r, s.cy - s.r, s.cx + s.r, s.cy + s.r)) }
+            "e" -> Path().apply { addOval(Rect(s.cx - s.rx, s.cy - s.ry, s.cx + s.rx, s.cy + s.ry)) }
+            "p" -> PathParser().parsePathString(s.d ?: "").toPath()
+            else -> Path() // text: an approximate box is added below for taps
+        }
+        if (s.kind == "t") {
+            val width = (s.text?.length ?: 0) * s.size * 0.62f
+            val left = when (s.anchor) { "middle" -> s.x - width / 2; "end" -> s.x - width; else -> s.x }
+            path.addRect(Rect(left, s.y - s.size, left + width, s.y + s.size * 0.25f))
+        }
+        // apply rotations innermost first, so the outer group's rotation ends up on top
+        for (r in s.rot.asReversed()) {
+            path.asAndroidPath().transform(android.graphics.Matrix().apply { setRotate(r[0], r[1], r[2]) })
+        }
+        Item(
+            path = path,
+            fill = if (s.kind == "t") null else color(s.fill),
+            tappableFill = s.kind == "t" || (s.fill != null && s.fill != "none"),
+            stroke = if (s.kind == "t") null else color(s.stroke),
+            sw = s.sw,
+            part = s.part,
+            text = if (s.kind == "t") s else null,
+            rot = s.rot,
+        )
+    }
+
+    /** Centre of each tappable part, used as the pivot for pulse/wobble animations. */
+    private val partCentre: Map<String, Offset> = items.filter { it.part != null }.groupBy { it.part!! }.mapValues { (_, list) ->
+        val b = list.map { it.path.getBounds() }.reduce { a, c -> Rect(min(a.left, c.left), min(a.top, c.top), maxOf(a.right, c.right), maxOf(a.bottom, c.bottom)) }
+        b.center
+    }
+
+    // ---------- hit testing ----------
+    private val regions: List<Pair<String, Region>> by lazy {
+        items.filter { it.part != null }.map { item ->
+            val src = android.graphics.Path(item.path.asAndroidPath())
+            val area = android.graphics.Path()
+            if (item.tappableFill) area.addPath(src)
+            if (item.stroke != null || !item.tappableFill) {
+                // thin lines are hard to hit with a small finger: make them at least 14 units wide
+                val p = Paint().apply {
+                    style = Paint.Style.STROKE; strokeWidth = maxOf(item.sw, 14f)
+                    strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
+                }
+                val outline = android.graphics.Path()
+                p.getFillPath(src, outline)
+                area.addPath(outline)
+            }
+            val b = RectF(); area.computeBounds(b, true)
+            val clip = Region(b.left.toInt() - 2, b.top.toInt() - 2, b.right.toInt() + 2, b.bottom.toInt() + 2)
+            item.part!! to Region().apply { setPath(area, clip) }
+        }
+    }
+
+    /** The part under a point (in picture coordinates), topmost first; null if none. */
+    fun partAt(x: Float, y: Float): String? =
+        regions.lastOrNull { it.second.contains(x.toInt(), y.toInt()) }?.first
+
+    // ---------- drawing ----------
+
+    /**
+     * Draw the vehicle in picture coordinates (0..400 x 0..300); the caller sets up scaling.
+     * [glow]: parts to surround with a coloured halo. [fx]: per-part pulse/wobble.
+     */
+    fun drawRaw(
+        scope: DrawScope,
+        glow: Set<String> = emptySet(),
+        glowColor: Color = Color(0xFFFFD400),
+        fx: (String) -> PartFx? = { null },
+    ) = with(scope) {
+        if (glow.isNotEmpty()) {
+            for (item in items) {
+                if (item.part !in glow) continue
+                withPartFx(item, fx) {
+                    drawPath(item.path, glowColor.copy(alpha = 0.55f), style = Stroke(item.sw + 22f, join = StrokeJoin.Round, cap = StrokeCap.Round))
+                    drawPath(item.path, Color.White.copy(alpha = 0.9f), style = Stroke(item.sw + 9f, join = StrokeJoin.Round, cap = StrokeCap.Round))
+                }
+            }
+        }
+        for (item in items) {
+            withPartFx(item, fx) {
+                if (item.text != null) drawText(item.text)
+                else {
+                    item.fill?.let { drawPath(item.path, it) }
+                    item.stroke?.let { if (item.sw > 0) drawPath(item.path, it, style = Stroke(item.sw, join = StrokeJoin.Round, cap = StrokeCap.Round)) }
+                }
+            }
+        }
+    }
+
+    private inline fun DrawScope.withPartFx(item: Item, fx: (String) -> PartFx?, block: DrawScope.() -> Unit) {
+        val f = item.part?.let(fx)
+        if (f == null || (f.scale == 1f && f.degrees == 0f)) { block(); return }
+        val c = partCentre[item.part] ?: Offset.Zero
+        withTransform({ scale(f.scale, f.scale, c); rotate(f.degrees, c) }) { block() }
+    }
+
+    private fun DrawScope.drawText(s: Shape) = drawIntoCanvas { canvas ->
+        val nc = canvas.nativeCanvas
+        nc.save()
+        for (r in s.rot) nc.rotate(r[0], r[1], r[2])
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = s.size
+            typeface = Typeface.DEFAULT_BOLD
+            color = (color(s.fill) ?: Color(0xFF2B2B2B)).toArgb()
+            textAlign = when (s.anchor) { "middle" -> Paint.Align.CENTER; "end" -> Paint.Align.RIGHT; else -> Paint.Align.LEFT }
+        }
+        nc.drawText(s.text ?: "", s.x, s.y, paint)
+        nc.restore()
+    }
+
+    companion object {
+        private fun color(c: String?): Color? = when {
+            c == null || c == "none" || c == "hit" -> null
+            else -> Color(android.graphics.Color.parseColor(c))
+        }
+
+        val GREY: ColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+    }
+}
+
+/** How the 400x300 picture fits (centred, keeping its shape) into a box of [size]. */
+class Fit(size: Size) {
+    val scale = min(size.width / VIEW_W, size.height / VIEW_H)
+    val dx = (size.width - VIEW_W * scale) / 2
+    val dy = (size.height - VIEW_H * scale) / 2
+    fun toPicture(p: Offset) = Offset((p.x - dx) / scale, (p.y - dy) / scale)
+}
+
+/** Draw [art] fitted into the whole DrawScope. */
+fun DrawScope.drawVehicle(
+    art: VehicleArt,
+    glow: Set<String> = emptySet(),
+    glowColor: Color = Color(0xFFFFD400),
+    fx: (String) -> PartFx? = { null },
+) {
+    val fit = Fit(size)
+    withTransform({ translate(fit.dx, fit.dy); scale(fit.scale, fit.scale, Offset.Zero) }) {
+        art.drawRaw(this, glow, glowColor, fx)
+    }
+}
