@@ -166,13 +166,14 @@ function home() {
       <button class="game g5" data-go="workshop"><span>🔧</span><b>${t('workshop')}</b></button>
       <button class="game g6" data-go="garage"><span>🏠</span><b>${t('garage')}</b></button>
       <button class="game g7" data-go="job"><span>📦</span><b>${t('job')}</b></button>
+      <button class="game g8" data-go="listen"><span>👂</span><b>${t('listen')}</b></button>
     </nav>`;
   bindBack(() => go(settings));
   app.querySelector('.logo').onclick = () => say(hello());
   app.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => {
     S.lang = b.dataset.lang; save(); home(); say(hello());
   }));
-  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job };
+  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job, listen };
   app.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => {
     say(b.querySelector('b').textContent);
     go(screens[b.dataset.go]);
@@ -424,7 +425,7 @@ function quiz() {
       done = true;
       c.classList.add('right'); Sound.play('win'); confetti(25); addStar();
       say(bravo()); say(cap(vName(target)), S.lang, true);
-      setTimeout(() => app.className.includes('quiz') && quiz(), 2600);
+      setTimeout(() => c.isConnected && quiz(), 2600);
     } else {
       c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
       Sound.play('oops');
@@ -499,6 +500,49 @@ function settings() {
   real.onchange = () => { S.realistic = real.checked; save(); drawPic(); Sound.play('pop'); };
   app.querySelector('[data-ok]').onclick = done;
   bindBack(() => go(home));
+}
+
+// ======================================================================
+// WHAT'S THAT SOUND? — hear a sound, touch the vehicle that makes it
+// ======================================================================
+let lastListen = null;
+function listen() {
+  // choose the sound first, so the many "engine" vehicles don't come up all the time
+  const sounds = shuffle([...new Set(VEHICLES.map((v) => v.sound))].filter((s) => s !== lastListen));
+  const chosen = [sounds[0]];
+  for (const s of sounds) if (chosen.length < 3 && !chosen.some((c) => SOUND_FAMILIES[c] === SOUND_FAMILIES[s])) chosen.push(s);
+  const [target, ...others] = chosen.map((s) => pick(VEHICLES.filter((v) => v.sound === s)));
+  lastListen = target.sound;
+  app.className = 'screen quiz';
+  app.innerHTML = `${topbar(true)}
+    <button class="question listen" data-q><span>👂</span> ${t('listen')}</button>
+    <div class="choices">${shuffle([target, ...others]).map((v) => `<button class="card" data-id="${v.id}">${svgOf(v)}</button>`).join('')}</div>`;
+  bindBack(() => go(home));
+  const q = app.querySelector('[data-q]');
+  let done = false, timer;
+  const playIt = () => {
+    if (!q.isConnected) return;
+    Sound.play(target.sound);
+    q.classList.remove('ringing'); void q.offsetWidth; q.classList.add('ringing');
+  };
+  const later = (fn, ms) => { clearTimeout(timer); timer = setTimeout(() => q.isConnected && fn(), ms); };
+  q.onclick = () => { if (!done) { clearTimeout(timer); playIt(); } };
+  app.querySelectorAll('.card').forEach((c) => (c.onclick = () => {
+    if (done) return;
+    if (c.dataset.id === target.id) {
+      done = true;
+      c.classList.add('right'); Sound.play('win'); confetti(25); addStar();
+      say(bravo()); say(cap(vName(target)), S.lang, true);
+      later(() => { playIt(); later(listen, 2800); }, 2000);
+    } else {
+      c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
+      Sound.play('oops');
+      say(t('thatIs').replace('{n}', vName(byId(c.dataset.id)))); say(t('again'), S.lang, true);
+      later(playIt, 3600); // hear it once more
+    }
+  }));
+  say(t('listen'));
+  later(playIt, 1400);
 }
 
 // ======================================================================

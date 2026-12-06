@@ -35,7 +35,7 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .game:active { transform: translateY(5px); box-shadow: 0 3px 0 #0003; }
 .g1 { background: #4bb543; } .g2 { background: #ff8a00; } .g3 { background: #2f7fd6; } .g4 { background: #e0457b; }
 .g5 { background: #7b4fd6; } .g6 { background: #c0392b; }
-.g7 { background: #16907a; grid-column: 1 / -1; }
+.g7 { background: #16907a; } .g8 { background: #b8860b; }
 
 /* chips & grid */
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
@@ -109,9 +109,8 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 @keyframes fall { to { top: 105vh; transform: rotate(720deg); } }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .games { grid-template-columns: repeat(7, 1fr); gap: 10px; }
-  .g7 { grid-column: auto; }
-  .game { min-width: 0; font-size: 16px; min-height: 110px; }
+  .games { grid-template-columns: repeat(8, 1fr); gap: 8px; }
+  .game { min-width: 0; font-size: 15px; min-height: 110px; }
   .game span { font-size: 48px; }
   .road { height: 70px; } .road-car { width: 100px; }
   .logo { font-size: 48px; }
@@ -247,3 +246,9 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
   .pad { flex-direction: column; }
   .job .question { margin: -74px auto 10px; max-width: calc(100% - 200px); font-size: 20px; }
 }
+
+/* what's that sound? */
+.question.listen span { display: inline-block; font-size: 1.4em; }
+.question.ringing { background: #fff3c4; animation: unring 0s 2.2s forwards; }
+.question.ringing span { animation: wobble .4s 5; }
+@keyframes unring { to { background: #fff; } }

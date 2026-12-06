@@ -39,6 +39,8 @@ class VroomData(
     val texts: Map<String, L10n>,
     val categories: List<Category>,
     val parts: Map<String, PartInfo>,
+    /** Sound → family of sounds that are alike (for "What's that sound?"). */
+    val soundFamilies: Map<String, String>,
     val vehicles: List<Vehicle>,
 ) {
     fun vehicle(id: String) = vehicles.first { it.id == id }
@@ -66,7 +68,8 @@ class VroomData(
                     shapes = v.getJSONArray("shapes").objects().map(::shape),
                 )
             }
-            return VroomData(texts, categories, parts, vehicles)
+            val families = json.getJSONObject("soundFamilies").let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
+            return VroomData(texts, categories, parts, families, vehicles)
         }
 
         private fun l10n(o: JSONObject): L10n = listOf("es", "fr", "en").associateWith { o.optString(it) }

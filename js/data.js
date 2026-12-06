@@ -71,6 +71,17 @@ const CATEGORIES = [
   { id: 'travel', icon: '✈️', name: { es: 'Viajes', fr: 'Voyage', en: 'Travel' } },
 ];
 
+// ---------- sounds that are alike ----------
+// "What's that sound?" never offers two vehicles of the same family. A new vehicle sound must be added here.
+const SOUND_FAMILIES = {
+  engine: 'motor', moto: 'motor', monster: 'motor', hum: 'motor',
+  siren: 'siren', police: 'siren',
+  horn: 'horn', boat: 'horn',
+  bell: 'bell', ring: 'bell',
+  plane: 'wind', rocket: 'wind', burner: 'wind', whoosh: 'wind',
+  heli: 'heli', train: 'train', beep: 'beep', music: 'music', sonar: 'sonar',
+};
+
 // ---------- interface texts (shared by the website and the Android app) ----------
 const TXT = {
   discover: { es: 'Descubrir', fr: 'Découvrir', en: 'Discover' },
@@ -103,6 +114,8 @@ const TXT = {
   jobHigher: { es: '¡Más arriba!', fr: 'Plus haut !', en: 'Higher!' },
   jobLower: { es: '¡Más abajo!', fr: 'Plus bas !', en: 'Lower!' },
   jobDone: { es: '¡Buen trabajo! Todas las cajas están en su sitio.', fr: 'Beau travail ! Toutes les caisses sont à leur place.', en: 'Good work! All the boxes are in their place.' },
+  // sound quiz
+  listen: { es: '¿Qué suena?', fr: 'Quel est ce bruit ?', en: "What's that sound?" },
   // workshop game
   workshop: { es: 'El taller', fr: "L'atelier", en: 'The workshop' },
   arrives: { es: '¡Hola! Aquí llega {n}.', fr: 'Bonjour ! Voici {n}.', en: 'Hello! Here comes the {n}.' },

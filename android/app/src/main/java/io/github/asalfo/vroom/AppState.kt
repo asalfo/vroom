@@ -20,6 +20,7 @@ sealed interface Screen {
     data object Explore : Screen
     data object Garage : Screen
     data object Job : Screen
+    data object Listen : Screen
     /** [garage]: opened from "My garage" (arrows and back stay there) rather than from Discover. */
     data class Detail(val id: String, val garage: Boolean = false) : Screen
     data object PuzzlePick : Screen

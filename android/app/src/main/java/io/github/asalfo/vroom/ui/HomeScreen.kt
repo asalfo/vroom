@@ -88,6 +88,7 @@ fun HomeScreen() {
                 Triple("🔧", "workshop", Purple) to Screen.Workshop,
                 Triple("🏠", "garage", GarageRed) to Screen.Garage,
                 Triple("📦", "job", JobGreen) to Screen.Job,
+                Triple("👂", "listen", ListenGold) to Screen.Listen,
             )
             val rows = if (landscape) listOf(games) else games.chunked(2)
             Column(
@@ -105,7 +106,7 @@ fun HomeScreen() {
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(icon, style = big(if (short) 40 else 52))
-                                    Text(app.t(key), style = big(if (short) 16 else 26, Color.White), textAlign = TextAlign.Center)
+                                    Text(app.t(key), style = big(if (short) 14 else 25, Color.White), textAlign = TextAlign.Center)
                                 }
                             }
                         }

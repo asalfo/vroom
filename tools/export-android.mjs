@@ -7,10 +7,10 @@ import vm from 'node:vm';
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(
-  readFileSync('js/data.js', 'utf8') + ';this.out = { VEHICLES, PARTS, CATEGORIES, TXT };',
+  readFileSync('js/data.js', 'utf8') + ';this.out = { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES };',
   ctx,
 );
-const { VEHICLES, PARTS, CATEGORIES, TXT } = ctx.out;
+const { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES } = ctx.out;
 
 // ---- tiny parser for the SVG fragments written with the helpers in data.js ----
 const DEFAULT_STROKE = '#2b2b2b', DEFAULT_WIDTH = 4;
@@ -84,6 +84,7 @@ const out = {
   texts: TXT,
   categories: CATEGORIES,
   parts: PARTS,
+  soundFamilies: SOUND_FAMILIES,
   vehicles: VEHICLES.map((v) => ({
     id: v.id, cat: v.cat, mine: !!v.mine, sound: v.sound, name: v.name, use: v.use, parts: v.parts,
     shapes: parseSvg(v.svg, v.id),
@@ -93,6 +94,7 @@ const out = {
 // sanity checks
 for (const v of out.vehicles) {
   for (const p of v.parts) if (!PARTS[p]) throw new Error(`${v.id}: part "${p}" missing in PARTS`);
+  if (!SOUND_FAMILIES[v.sound]) throw new Error(`${v.id}: sound "${v.sound}" missing in SOUND_FAMILIES`);
   if (!v.shapes.length) throw new Error(`${v.id}: no shapes`);
 }
 
