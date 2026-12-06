@@ -82,6 +82,22 @@ const SOUND_FAMILIES = {
   heli: 'heli', train: 'train', beep: 'beep', music: 'music', sonar: 'sonar',
 };
 
+// ---------- colouring ----------
+const PAINTS = [
+  { hex: '#e53935', name: { es: 'rojo', fr: 'rouge', en: 'red' } },
+  { hex: '#ff8a00', name: { es: 'naranja', fr: 'orange', en: 'orange' } },
+  { hex: '#ffd400', name: { es: 'amarillo', fr: 'jaune', en: 'yellow' } },
+  { hex: '#4bb543', name: { es: 'verde', fr: 'vert', en: 'green' } },
+  { hex: '#6ec6ff', name: { es: 'azul claro', fr: 'bleu clair', en: 'light blue' } },
+  { hex: '#1e63d0', name: { es: 'azul', fr: 'bleu', en: 'blue' } },
+  { hex: '#7b4fd6', name: { es: 'morado', fr: 'violet', en: 'purple' } },
+  { hex: '#ff7eb6', name: { es: 'rosa', fr: 'rose', en: 'pink' } },
+  { hex: '#8d5a2b', name: { es: 'marrón', fr: 'marron', en: 'brown' } },
+  { hex: '#9e9e9e', name: { es: 'gris', fr: 'gris', en: 'grey' } },
+  { hex: '#333333', name: { es: 'negro', fr: 'noir', en: 'black' } },
+  { hex: '#ffffff', name: { es: 'blanco', fr: 'blanc', en: 'white' } },
+];
+
 // ---------- interface texts (shared by the website and the Android app) ----------
 const TXT = {
   discover: { es: 'Descubrir', fr: 'Découvrir', en: 'Discover' },
@@ -116,6 +132,10 @@ const TXT = {
   jobDone: { es: '¡Buen trabajo! Todas las cajas están en su sitio.', fr: 'Beau travail ! Toutes les caisses sont à leur place.', en: 'Good work! All the boxes are in their place.' },
   // sound quiz
   listen: { es: '¿Qué suena?', fr: 'Quel est ce bruit ?', en: "What's that sound?" },
+  // colouring
+  paint: { es: 'Colorear', fr: 'Colorier', en: 'Colouring' },
+  paintGo: { es: '¡Vamos a colorear {n}!', fr: 'On colorie {n} !', en: "Let's colour the {n}!" },
+  paintDone: { es: '¡Qué bonito! Ya está en tu garaje.', fr: "Que c'est beau ! C'est dans ton garage.", en: 'So pretty! It is in your garage.' },
   // workshop game
   workshop: { es: 'El taller', fr: "L'atelier", en: 'The workshop' },
   arrives: { es: '¡Hola! Aquí llega {n}.', fr: 'Bonjour ! Voici {n}.', en: 'Hello! Here comes the {n}.' },

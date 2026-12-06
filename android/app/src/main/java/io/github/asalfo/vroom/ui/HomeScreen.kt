@@ -79,7 +79,7 @@ fun HomeScreen() {
                 }
             }
             Logo(if (short) 52 else 96)
-            Road(if (short) 70.dp else 110.dp, if (short) 100.dp else 150.dp)
+            if (!short) Road(110.dp, 150.dp)
             val games = listOf(
                 Triple("🔍", "discover", Green) to Screen.Explore,
                 Triple("🧩", "puzzle", Orange) to Screen.PuzzlePick,
@@ -89,14 +89,15 @@ fun HomeScreen() {
                 Triple("🏠", "garage", GarageRed) to Screen.Garage,
                 Triple("📦", "job", JobGreen) to Screen.Job,
                 Triple("👂", "listen", ListenGold) to Screen.Listen,
+                Triple("🎨", "paint", PaintBlue) to Screen.PaintPick,
             )
-            val rows = if (landscape) listOf(games) else games.chunked(2)
+            val rows = games.chunked(if (landscape) 5 else 3)
             Column(
                 Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 for (row in rows) {
-                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (short) 8.dp else 16.dp)) {
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         for ((g, to) in row) {
                             val (icon, key, color) = g
                             Chunky(
@@ -105,8 +106,8 @@ fun HomeScreen() {
                                 color = color, shape = RoundedCornerShape(30.dp), depth = 8.dp,
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(icon, style = big(if (short) 40 else 52))
-                                    Text(app.t(key), style = big(if (short) 14 else 25, Color.White), textAlign = TextAlign.Center)
+                                    Text(icon, style = big(if (short) 32 else 52))
+                                    Text(app.t(key), style = big(if (short) 16 else 19, Color.White), textAlign = TextAlign.Center)
                                 }
                             }
                         }

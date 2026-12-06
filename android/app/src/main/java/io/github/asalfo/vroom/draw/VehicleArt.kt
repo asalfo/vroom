@@ -111,6 +111,9 @@ class VehicleArt(shapes: List<Shape>) {
         )
     }
 
+    /** Box around every shape, in the same order as the data. */
+    val boxes: List<Rect> get() = items.map { it.box }
+
     /** Box around each tappable part (picture coordinates); its centre is the pivot for animations. */
     val partBounds: Map<String, Rect> = items.filter { it.part != null }.groupBy { it.part!! }.mapValues { (_, list) ->
         list.map { it.path.getBounds() }.reduce(::union)
@@ -186,19 +189,31 @@ class VehicleArt(shapes: List<Shape>) {
     fun partAt(x: Float, y: Float): String? =
         regions.lastOrNull { it.second.contains(x.toInt(), y.toInt()) }?.first
 
+    private val fillRegions = mutableMapOf<Int, Region>()
+
+    /** The number of the topmost shape filled at a point (picture coordinates), among those [wanted]. */
+    fun shapeAt(x: Float, y: Float, wanted: (Int) -> Boolean): Int? = items.indices.reversed().firstOrNull { i ->
+        wanted(i) && items[i].box.contains(Offset(x, y)) && fillRegions.getOrPut(i) {
+            val b = items[i].box
+            Region().apply { setPath(items[i].path.asAndroidPath(), Region(b.left.toInt() - 2, b.top.toInt() - 2, b.right.toInt() + 2, b.bottom.toInt() + 2)) }
+        }.contains(x.toInt(), y.toInt())
+    }
+
     // ---------- drawing ----------
 
     /**
      * Draw the vehicle in picture coordinates (0..400 x 0..300); the caller sets up scaling.
-     * [glow]: parts to surround with a coloured halo. [fx]: per-part pulse/wobble.
+     * [glow]: parts to surround with a coloured halo. [fx]: per-part pulse/wobble. [flat]: never realistic.
      */
     fun drawRaw(
         scope: DrawScope,
         glow: Set<String> = emptySet(),
         glowColor: Color = Color(0xFFFFD400),
         fx: (String) -> PartFx? = { null },
+        flat: Boolean = false,
     ) = with(scope) {
-        if (realistic) drawShadow()
+        val real = realistic && !flat
+        if (real) drawShadow()
         if (glow.isNotEmpty()) {
             for (item in items) {
                 if (item.part !in glow) continue
@@ -213,11 +228,11 @@ class VehicleArt(shapes: List<Shape>) {
         for (item in items) {
             val f = item.part?.let(fx)
             if (f?.hidden == true) continue
-            withPartFx(item, f) { drawItem(item, grey = f?.grey == true, outline = f?.outline == true) }
+            withPartFx(item, f) { drawItem(item, grey = f?.grey == true, outline = f?.outline == true, real = real) }
         }
     }
 
-    private fun DrawScope.drawItem(item: Item, grey: Boolean, outline: Boolean) {
+    private fun DrawScope.drawItem(item: Item, grey: Boolean, outline: Boolean, real: Boolean = realistic) {
         if (outline) {
             if (item.text == null) drawPath(item.path, OUTLINE, style = Stroke(3f, pathEffect = DASH))
             return
@@ -225,7 +240,7 @@ class VehicleArt(shapes: List<Shape>) {
         if (item.text != null) { drawText(item.text); return }
         val filter = if (grey) BROKEN else null
         // scenery (sky, snow, ground) is not part of the vehicle: it stays flat
-        if (realistic && !(item.part == null && item.box.width > bounds.width * 0.8f)) { drawReal(item, filter); return }
+        if (real && !(item.part == null && item.box.width > bounds.width * 0.8f)) { drawReal(item, filter); return }
         item.fill?.let { drawPath(item.path, it, colorFilter = filter) }
         item.stroke?.let { if (item.sw > 0) drawPath(item.path, it, style = Stroke(item.sw, join = StrokeJoin.Round, cap = StrokeCap.Round), colorFilter = filter) }
     }

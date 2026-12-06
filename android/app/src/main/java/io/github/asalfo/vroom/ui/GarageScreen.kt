@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,20 +38,25 @@ import kotlinx.coroutines.delay
 
 val GarageRed = Color(0xFFC0392B)
 
-/** "Mi garaje": the child's own vehicles, each behind a door that rolls up. */
+/** "Mi garaje": the child's own vehicles and the ones they coloured, each behind a door that rolls up. */
 @Composable
 fun GarageScreen() {
     val app = LocalApp.current
+    val bays = app.garage()
+    // a vehicle just coloured: start the list at its bay
+    val start = remember { bays.indexOfFirst { it.id == app.garageShow }.coerceAtLeast(0).also { app.garageShow = null } }
+    val grid = rememberLazyGridState(start)
     Column(Modifier.fillMaxSize().then(ScreenPad)) {
         TopBar(app::back) { Text(app.t("garage"), style = big(28)) }
         LazyVerticalGrid(
             GridCells.Adaptive(260.dp),
             Modifier.weight(1f),
+            state = grid,
             contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            itemsIndexed(app.mine(), key = { _, v -> v.id }) { i, v -> Bay(v, i) }
+            itemsIndexed(bays, key = { _, v -> v.id }) { i, v -> Bay(v, (i - start).coerceIn(0, 4)) }
         }
     }
 }
@@ -84,7 +90,7 @@ private fun Bay(v: Vehicle, index: Int) {
                     }
                 }
             }
-            Text(cap(app.vName(v)), style = big(24, Color.White), textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 6.dp))
+            Text(cap(app.vName(v)) + if (v.id.startsWith(Vehicle.PAINTED)) " 🎨" else "", style = big(24, Color.White), textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 6.dp))
         }
     }
 }

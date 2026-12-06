@@ -2,7 +2,7 @@
 html, body { height: 100%; }
 body {
   font-family: "Arial Rounded MT Bold", "Nunito", "Comic Sans MS", system-ui, sans-serif;
-  background: linear-gradient(#bfe8ff 0%, #e8f7ff 55%, #ffe9a8 100%);
+  background: linear-gradient(#bfe8ff 0%, #e8f7ff 55%, #ffe9a8 100%) fixed;
   color: #2b2b2b;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   overflow-x: hidden;
@@ -29,13 +29,13 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .road { height: 110px; background: linear-gradient(transparent 80%, #666 80%, #666 92%, transparent 92%); overflow: hidden; position: relative; }
 .road-car { position: absolute; bottom: 4px; width: 150px; animation: drive 7s linear infinite; }
 @keyframes drive { from { left: -160px; } to { left: 100%; } }
-.games { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 0; }
-.game { border-radius: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #fff; font-size: clamp(20px, 5vw, 32px); box-shadow: 0 8px 0 #0003; min-height: 116px; text-shadow: 2px 2px 0 #0003; }
+.games { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 16px 0; }
+.game { border-radius: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #fff; font-size: clamp(15px, 4.4vw, 32px); box-shadow: 0 8px 0 #0003; min-height: 116px; text-shadow: 2px 2px 0 #0003; }
 .game span { font-size: clamp(48px, 11vw, 90px); line-height: 1.15; }
 .game:active { transform: translateY(5px); box-shadow: 0 3px 0 #0003; }
 .g1 { background: #4bb543; } .g2 { background: #ff8a00; } .g3 { background: #2f7fd6; } .g4 { background: #e0457b; }
 .g5 { background: #7b4fd6; } .g6 { background: #c0392b; }
-.g7 { background: #16907a; } .g8 { background: #b8860b; }
+.g7 { background: #16907a; } .g8 { background: #b8860b; } .g9 { background: #0e8fae; }
 
 /* chips & grid */
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
@@ -109,10 +109,10 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 @keyframes fall { to { top: 105vh; transform: rotate(720deg); } }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .games { grid-template-columns: repeat(8, 1fr); gap: 8px; }
-  .game { min-width: 0; font-size: 15px; min-height: 110px; }
-  .game span { font-size: 48px; }
-  .road { height: 70px; } .road-car { width: 100px; }
+  .games { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 8px 0; }
+  .game { font-size: 16px; min-height: 84px; border-radius: 22px; gap: 0; }
+  .game span { font-size: 36px; }
+  .home .road { display: none; }
   .logo { font-size: 48px; }
   .big svg { max-height: 55vh; }
 }
@@ -252,3 +252,18 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .question.ringing { background: #fff3c4; animation: unring 0s 2.2s forwards; }
 .question.ringing span { animation: wobble .4s 5; }
 @keyframes unring { to { background: #fff; } }
+
+/* colouring */
+.screen.paint { height: 100vh; height: 100dvh; overflow: hidden; }
+.paintarea { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.sheet { flex: 1; min-height: 0; min-width: 0; background: #fffdf5; border-radius: 24px; box-shadow: inset 0 0 0 4px #0002; padding: 8px; touch-action: none; }
+.sheet svg { width: 100%; height: 100%; display: block; }
+.paints { display: grid; grid-template-columns: repeat(6, 48px); gap: 10px; justify-content: space-evenly; padding: 4px 0; }
+.paintpot { width: 48px; height: 48px; border-radius: 50%; box-shadow: inset 0 0 0 3px #0003; }
+.paintpot.on { box-shadow: inset 0 0 0 3px #0003, 0 0 0 4px #fff, 0 0 0 8px #ff8a00; transform: scale(1.05); }
+.paintbox .row { padding: 8px 0 4px; }
+.paintbox .act { width: 84px; height: 66px; font-size: 34px; }
+@media (orientation: landscape) {
+  .paintarea { flex-direction: row; }
+  .paints { grid-template-columns: repeat(4, 48px); gap: 10px 14px; }
+}

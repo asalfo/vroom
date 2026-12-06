@@ -3,6 +3,7 @@ package io.github.asalfo.vroom
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -13,6 +14,7 @@ import io.github.asalfo.vroom.data.L10n
 import io.github.asalfo.vroom.data.Vehicle
 import io.github.asalfo.vroom.data.VroomData
 import io.github.asalfo.vroom.draw.VehicleArt
+import org.json.JSONObject
 
 /** The screens of the game. */
 sealed interface Screen {
@@ -21,6 +23,8 @@ sealed interface Screen {
     data object Garage : Screen
     data object Job : Screen
     data object Listen : Screen
+    data object PaintPick : Screen
+    data class Paint(val id: String) : Screen
     /** [garage]: opened from "My garage" (arrows and back stay there) rather than from Discover. */
     data class Detail(val id: String, val garage: Boolean = false) : Screen
     data object PuzzlePick : Screen
@@ -35,6 +39,7 @@ sealed interface Screen {
 fun Screen.parent(): Screen = when (this) {
     is Screen.Detail -> if (garage) Screen.Garage else Screen.Explore
     is Screen.Puzzle -> Screen.PuzzlePick
+    is Screen.Paint -> Screen.PaintPick
     else -> Screen.Home
 }
 
@@ -47,6 +52,9 @@ enum class Ghost { COLOR, GREY, NONE }
 
 class Lang(val id: String, val flag: String)
 val LANGS = listOf(Lang("es", "🇪🇸"), Lang("fr", "🇫🇷"), Lang("en", "🇬🇧"))
+
+/** A coloured vehicle: shape number → colour; [done] = the child finished it, so it is in the garage. */
+class Painting(val colors: Map<Int, String>, val done: Boolean)
 
 /** Everything the screens share: data, settings saved on the phone, voice and sounds. */
 class AppState(context: Context) {
@@ -146,8 +154,48 @@ class AppState(context: Context) {
     /** Vehicles in the chosen category (all of them for "all"). */
     fun inCat() = data.vehicles.filter { cat == "all" || it.cat == cat }
 
-    /** The child's own vehicles ("My garage"). */
-    fun mine() = data.vehicles.filter { it.mine }
+    // ---------- colouring and the garage ----------
+    private val paintings = mutableStateMapOf<String, Painting>().apply { runCatching {
+        val all = JSONObject(prefs.getString("paint", null) ?: "{}")
+        for (id in all.keys()) {
+            val p = all.getJSONObject(id)
+            val c = p.getJSONObject("c")
+            put(id, Painting(c.keys().asSequence().associate { it.toInt() to c.getString(it) }, p.optBoolean("done")))
+        }
+    } }
+    private val paintedCache = mutableMapOf<String, Pair<Painting, Vehicle>>()
+
+    /** The coloured bay to show first when the garage opens (just finished). */
+    var garageShow: String? = null
+
+    fun painting(id: String) = paintings[id]
+
+    fun savePainting(id: String, colors: Map<Int, String>, done: Boolean) {
+        if (colors.isEmpty()) paintings.remove(id) else paintings[id] = Painting(colors, done)
+        val all = JSONObject()
+        for ((k, p) in paintings) {
+            val c = JSONObject()
+            for ((i, hex) in p.colors) c.put(i.toString(), hex)
+            all.put(k, JSONObject().put("c", c).put("done", p.done))
+        }
+        prefs.edit { putString("paint", all.toString()) }
+    }
+
+    /** The coloured version of a vehicle; null if it has none. */
+    fun painted(id: String): Vehicle? {
+        val p = paintings[id] ?: return null
+        paintedCache[id]?.let { (made, v) -> if (made === p) return v }
+        return data.vehicle(id).painted(p.colors).also { paintedCache[id] = p to it }
+    }
+
+    /** Any vehicle by id, coloured ones included. */
+    fun vehicle(id: String): Vehicle {
+        val original = id.removePrefix(Vehicle.PAINTED)
+        return (if (id != original) painted(original) else null) ?: data.vehicle(original)
+    }
+
+    /** "My garage": the child's own vehicles, then the ones they coloured. */
+    fun garage() = data.vehicles.filter { it.mine } + data.vehicles.filter { paintings[it.id]?.done == true }.mapNotNull { painted(it.id) }
 }
 
 fun cap(s: String) = s.replaceFirstChar { it.uppercase() }

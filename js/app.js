@@ -14,7 +14,9 @@ const S = {
   name: localStorage.getItem('vroom.name') || '',
   realistic: localStorage.getItem('vroom.realistic') === '1',
   cat: 'all',
+  paint: {}, // coloured vehicles: id → { c: { shape number: colour }, done: in the garage }
 };
+try { S.paint = JSON.parse(localStorage.getItem('vroom.paint')) || {}; } catch { /* start again with blank sheets */ }
 const save = () => {
   localStorage.setItem('vroom.lang', S.lang);
   localStorage.setItem('vroom.stars', S.stars);
@@ -116,7 +118,7 @@ function realSvg(v) {
 FX.insertAdjacentHTML('beforeend', `<radialGradient id="shadow">${stops([[0, '#000', 0.38], [0.5, '#000', 0.18], [1, '#000', 0]])}</radialGradient>`);
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const byId = (id) => VEHICLES.find((v) => v.id === id);
+const byId = (id) => (id.startsWith('paint:') ? painted(id.slice(6)) : VEHICLES.find((v) => v.id === id));
 
 function topbar(back, middle = '', icon = '◀') {
   return `<header class="top">
@@ -167,13 +169,14 @@ function home() {
       <button class="game g6" data-go="garage"><span>🏠</span><b>${t('garage')}</b></button>
       <button class="game g7" data-go="job"><span>📦</span><b>${t('job')}</b></button>
       <button class="game g8" data-go="listen"><span>👂</span><b>${t('listen')}</b></button>
+      <button class="game g9" data-go="paint"><span>🎨</span><b>${t('paint')}</b></button>
     </nav>`;
   bindBack(() => go(settings));
   app.querySelector('.logo').onclick = () => say(hello());
   app.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => {
     S.lang = b.dataset.lang; save(); home(); say(hello());
   }));
-  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job, listen };
+  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job, listen, paint: paintPick };
   app.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => {
     say(b.querySelector('b').textContent);
     go(screens[b.dataset.go]);
@@ -196,9 +199,9 @@ function bindChips(rerender) {
 }
 const inCat = () => VEHICLES.filter((v) => S.cat === 'all' || v.cat === S.cat);
 
-function vehicleGrid(onTap) {
+function vehicleGrid(look = (v) => v) {
   return `<div class="grid">${inCat().map((v) =>
-    `<button class="card" data-id="${v.id}">${svgOf(v)}<b>${cap(vName(v))}</b></button>`).join('')}</div>`;
+    `<button class="card" data-id="${v.id}">${svgOf(look(v))}<b>${cap(vName(v))}</b></button>`).join('')}</div>`;
 }
 
 function explore() {
@@ -210,16 +213,17 @@ function explore() {
 }
 
 // ======================================================================
-// MY GARAGE — the child's own vehicles, each behind a door that rolls up
+// MY GARAGE — the child's own vehicles and the ones they coloured, each behind a door that rolls up
 // ======================================================================
-const myVehicles = () => VEHICLES.filter((v) => v.mine);
+const myVehicles = () => [...VEHICLES.filter((v) => v.mine), ...VEHICLES.filter((v) => S.paint[v.id]?.done).map((v) => painted(v.id))];
 
-function garage() {
+function garage(show) {
   app.className = 'screen mygarage';
   app.innerHTML = topbar(true, `<b class="title">${t('garage')}</b>`) + `<div class="bays">${myVehicles().map((v, i) =>
-    `<button class="bay" data-id="${v.id}"><div class="bay-in">${svgOf(v)}<i class="shutter" style="animation-delay:${0.3 + i * 0.35}s"></i></div><b>${cap(vName(v))}</b></button>`).join('')}</div>`;
+    `<button class="bay" data-id="${v.id}"><div class="bay-in">${svgOf(v)}<i class="shutter" style="animation-delay:${0.3 + (show ? 0.3 : Math.min(i, 4) * 0.35)}s"></i></div><b>${cap(vName(v))}${v.paintOf ? ' 🎨' : ''}</b></button>`).join('')}</div>`;
   bindBack(() => go(home));
   app.querySelectorAll('.bay').forEach((b) => (b.onclick = () => go(detail, b.dataset.id, garage)));
+  if (show) app.querySelector(`[data-id="${show}"]`)?.scrollIntoView({ block: 'center' });
 }
 
 // from: the screen it was opened from (Discover or My garage); ◀ ▶ and back stay inside it
@@ -242,15 +246,16 @@ function detail(id, from = explore) {
     <div class="actions">
       <button class="btn act" data-a="sound">📢</button>
       <button class="btn act" data-a="use">💬</button>
-      <button class="btn act" data-a="puzzle">🧩</button>
+      ${v.paintOf ? '<button class="btn act" data-a="paint">🎨</button>' : '<button class="btn act" data-a="puzzle">🧩</button>'}
     </div>`;
-  bindBack(() => go(from));
+  bindBack(() => go(from, from === garage && v.paintOf ? v.id : undefined));
   app.querySelectorAll('[data-say]').forEach((b) => (b.onclick = () => say(cap(vName(v, b.dataset.say)), b.dataset.say)));
   app.querySelector('.prev').onclick = () => go(detail, list[(idx - 1 + list.length) % list.length].id, from);
   app.querySelector('.next').onclick = () => go(detail, list[(idx + 1) % list.length].id, from);
   app.querySelector('[data-a=sound]').onclick = () => Sound.play(v.sound);
   app.querySelector('[data-a=use]').onclick = () => say(v.use[S.lang]);
-  app.querySelector('[data-a=puzzle]').onclick = () => go(puzzle, v.id);
+  app.querySelector('[data-a=puzzle]')?.addEventListener('click', () => go(puzzle, v.id));
+  app.querySelector('[data-a=paint]')?.addEventListener('click', () => go(paint, v.paintOf));
 
   const bubble = app.querySelector('.bubble');
   app.querySelectorAll('.big .part').forEach((g) => (g.onclick = (e) => {
@@ -500,6 +505,135 @@ function settings() {
   real.onchange = () => { S.realistic = real.checked; save(); drawPic(); Sound.play('pop'); };
   app.querySelector('[data-ok]').onclick = done;
   bindBack(() => go(home));
+}
+
+// ======================================================================
+// COLOURING — a blank vehicle: choose a colour, touch (or slide over) its shapes
+// ======================================================================
+const PAINTABLE = ['rect', 'circle', 'ellipse', 'path'].map((s) => `${s}[fill^="#"]`).join(',');
+const ruleCache = {}, paintCache = {};
+// For every filled shape, the shape whose colour it takes: itself; a bigger one it belongs to (tyre treads);
+// or -1 if it is too small to touch and keeps its own colour.
+function paintRule(v) {
+  if (ruleCache[v.id]) return ruleCache[v.id];
+  const g = svgEl('g', {});
+  g.innerHTML = v.svg;
+  document.getElementById('fx').append(g);
+  const rule = [], shapes = [...g.querySelectorAll(PAINTABLE)];
+  const part = (e) => e.closest('.part')?.dataset.part;
+  shapes.forEach((e, i) => {
+    const b = e.getBBox();
+    let to = i;
+    if (b.width * b.height < 300) {
+      to = -1;
+      for (let j = i - 1; j >= 0 && to < 0; j--) if (rule[j] === j && part(shapes[j]) === part(e) && shapes[j].getAttribute('fill') === e.getAttribute('fill')) to = j;
+    }
+    rule.push(to);
+  });
+  g.remove();
+  return (ruleCache[v.id] = rule);
+}
+function paintedSvg(v, colors) {
+  const rule = paintRule(v);
+  let i = -1;
+  return v.svg.replace(/<(rect|circle|ellipse|path)\b([^>]*?)fill="(#[0-9a-fA-F]{3,6})"/g, (m, tag, mid) => {
+    i++;
+    return rule[i] < 0 ? m : `<${tag}${mid}fill="${colors[rule[i]] || '#ffffff'}"`;
+  });
+}
+// the coloured version of a vehicle
+const painted = (id) => paintCache[id] ||= (() => {
+  const v = VEHICLES.find((x) => x.id === id);
+  return { ...v, id: 'paint:' + id, paintOf: id, svg: paintedSvg(v, S.paint[id]?.c || {}) };
+})();
+function savePaint(id, c, done) {
+  if (Object.keys(c).length) S.paint[id] = { c, done }; else delete S.paint[id];
+  delete paintCache[id]; delete realCache['paint:' + id];
+  localStorage.setItem('vroom.paint', JSON.stringify(S.paint));
+}
+
+function paintPick() {
+  app.className = 'screen explore';
+  app.innerHTML = topbar(true, `<b class="title">${t('paint')}</b>`) + catChips() + vehicleGrid((v) => (S.paint[v.id] ? painted(v.id) : v));
+  bindBack(() => go(home));
+  bindChips(paintPick);
+  app.querySelectorAll('.card').forEach((c) => (c.onclick = () => go(paint, c.dataset.id)));
+}
+
+let brush = PAINTS[0].hex;
+function paint(id) {
+  const v = byId(id), rule = paintRule(v), undo = [];
+  let colors = { ...S.paint[id]?.c };
+  app.className = 'screen paint';
+  app.innerHTML = `${topbar(true, `<b class="title">${t('paint')}</b>`)}
+    <div class="paintarea">
+      <div class="sheet"><svg class="veh" viewBox="-6 -6 412 312" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${paintedSvg(v, colors)}</svg></div>
+      <div class="paintbox">
+        <div class="paints">${PAINTS.map((p) => `<button class="paintpot" data-hex="${p.hex}" style="background:${p.hex}" aria-label="${p.name[S.lang]}"></button>`).join('')}</div>
+        <div class="row"><button class="btn act" data-a="undo">↩️</button><button class="btn act" data-a="clear">🧽</button><button class="btn act" data-a="done">✅</button></div>
+      </div>
+    </div>`;
+  bindBack(() => go(paintPick));
+  const sheet = app.querySelector('.sheet'), svg = sheet.querySelector('svg');
+  // only the shapes that can be painted feel the finger
+  svg.querySelectorAll('*').forEach((e) => (e.style.pointerEvents = 'none'));
+  const shapes = [...svg.querySelectorAll(PAINTABLE)];
+  shapes.forEach((e, i) => { if (rule[i] >= 0) e.style.pointerEvents = 'all'; });
+  const redraw = () => {
+    shapes.forEach((e, i) => { if (rule[i] >= 0) e.setAttribute('fill', colors[rule[i]] || '#ffffff'); });
+    savePaint(id, colors, !!S.paint[id]?.done);
+  };
+  const choose = (hex) => {
+    brush = hex;
+    app.querySelectorAll('.paintpot').forEach((b) => b.classList.toggle('on', b.dataset.hex === hex));
+  };
+  choose(brush);
+  app.querySelectorAll('.paintpot').forEach((b) => (b.onclick = () => {
+    choose(b.dataset.hex);
+    say(cap(PAINTS.find((p) => p.hex === brush).name[S.lang]));
+  }));
+
+  let before = null, finger = null; // colours when the finger went down; where it is
+  const touch = (x, y) => {
+    const i = shapes.indexOf(document.elementFromPoint(x, y));
+    if (i < 0) return;
+    const to = rule[i];
+    if ((colors[to] || '#ffffff') === brush) return;
+    colors = { ...colors, [to]: brush };
+    Sound.play('pop');
+    redraw();
+  };
+  sheet.onpointerdown = (e) => {
+    if (finger) return;
+    sheet.setPointerCapture(e.pointerId);
+    finger = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    before = colors;
+    touch(e.clientX, e.clientY);
+  };
+  sheet.onpointermove = (e) => {
+    if (finger?.id !== e.pointerId) return;
+    const dx = e.clientX - finger.x, dy = e.clientY - finger.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
+    for (let k = 1; k <= n; k++) touch(finger.x + (dx * k) / n, finger.y + (dy * k) / n);
+    finger.x = e.clientX; finger.y = e.clientY;
+  };
+  sheet.onpointerup = sheet.onpointercancel = (e) => {
+    if (finger?.id !== e.pointerId) return;
+    if (colors !== before) undo.push(before);
+    finger = null;
+  };
+  const act = (a, fn) => (app.querySelector(`[data-a=${a}]`).onclick = fn);
+  act('undo', () => { if (undo.length) { colors = undo.pop(); Sound.play('pop'); redraw(); } });
+  act('clear', () => { if (Object.keys(colors).length) { undo.push(colors); colors = {}; Sound.play('scrub'); redraw(); } });
+  act('done', () => {
+    if (!Object.keys(colors).length) return say(t('paintGo').replace('{n}', vName(v)));
+    const news = undo.length || !S.paint[id]?.done;
+    savePaint(id, colors, true);
+    go(garage, 'paint:' + id);
+    Sound.play('win'); confetti();
+    if (news) addStar();
+    say(t('paintDone'));
+  });
+  say(t('paintGo').replace('{n}', vName(v)));
 }
 
 // ======================================================================

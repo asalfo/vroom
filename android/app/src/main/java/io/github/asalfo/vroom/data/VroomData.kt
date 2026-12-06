@@ -20,7 +20,9 @@ class Shape(
     val part: String?,
     val rot: List<FloatArray>, // rotations [angle, cx, cy], outermost first
     val size: Float, val text: String?, val anchor: String?,
-)
+) {
+    fun filled(color: String) = Shape(kind, x, y, w, h, rx, cx, cy, r, ry, d, color, stroke, sw, part, rot, size, text, anchor)
+}
 
 class Vehicle(
     val id: String, val cat: String, val sound: String,
@@ -30,9 +32,37 @@ class Vehicle(
     val parts: List<String>, val shapes: List<Shape>,
 ) {
     val art: VehicleArt by lazy { VehicleArt(shapes) }
+
+    /**
+     * Colouring: for every shape, the one whose colour it takes: itself; a bigger one it belongs to
+     * (tyre treads); or -1 if it keeps its own colour (lines, or too small to touch).
+     */
+    val paintRule: IntArray by lazy {
+        val rule = IntArray(shapes.size) { -1 }
+        for ((i, s) in shapes.withIndex()) {
+            if (s.kind == "t" || s.fill?.startsWith("#") != true) continue
+            val b = art.boxes[i]
+            rule[i] = if (b.width * b.height >= 300f) i
+            else (i - 1 downTo 0).firstOrNull { rule[it] == it && shapes[it].part == s.part && shapes[it].fill == s.fill } ?: -1
+        }
+        rule
+    }
+
+    /** This vehicle in the child's colours (shape number → colour); white where nothing is painted yet. */
+    fun painted(colors: Map<Int, String>) = Vehicle(
+        PAINTED + id, cat, sound, mine, name, use, parts,
+        shapes.mapIndexed { i, s -> if (paintRule[i] < 0) s else s.filled(colors[paintRule[i]] ?: WHITE) },
+    )
+
+    companion object {
+        /** A coloured vehicle's id is this plus the id of the original. */
+        const val PAINTED = "paint:"
+        const val WHITE = "#ffffff"
+    }
 }
 
 class PartInfo(val name: L10n, val plural: Boolean)
+class Paint(val hex: String, val name: L10n)
 class Category(val id: String, val icon: String, val name: L10n)
 
 class VroomData(
@@ -41,6 +71,7 @@ class VroomData(
     val parts: Map<String, PartInfo>,
     /** Sound → family of sounds that are alike (for "What's that sound?"). */
     val soundFamilies: Map<String, String>,
+    val paints: List<Paint>,
     val vehicles: List<Vehicle>,
 ) {
     fun vehicle(id: String) = vehicles.first { it.id == id }
@@ -69,7 +100,8 @@ class VroomData(
                 )
             }
             val families = json.getJSONObject("soundFamilies").let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
-            return VroomData(texts, categories, parts, families, vehicles)
+            val paints = json.getJSONArray("paints").objects().map { Paint(it.getString("hex"), l10n(it.getJSONObject("name"))) }
+            return VroomData(texts, categories, parts, families, paints, vehicles)
         }
 
         private fun l10n(o: JSONObject): L10n = listOf("es", "fr", "en").associateWith { o.optString(it) }

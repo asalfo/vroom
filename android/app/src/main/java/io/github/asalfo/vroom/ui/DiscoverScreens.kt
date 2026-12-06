@@ -34,6 +34,7 @@ import io.github.asalfo.vroom.LANGS
 import io.github.asalfo.vroom.LocalApp
 import io.github.asalfo.vroom.Screen
 import io.github.asalfo.vroom.cap
+import io.github.asalfo.vroom.data.Vehicle
 import io.github.asalfo.vroom.draw.PartFx
 
 /** "Descubrir": all vehicles by category. */
@@ -51,8 +52,8 @@ fun ExploreScreen() {
 @Composable
 fun DetailScreen(id: String, garage: Boolean = false) {
     val app = LocalApp.current
-    val v = app.data.vehicle(id)
-    val list = if (garage) app.mine() else app.inCat().ifEmpty { app.data.vehicles }
+    val v = app.vehicle(id)
+    val list = if (garage) app.garage() else app.inCat().ifEmpty { app.data.vehicles }
     val idx = list.indexOf(v).coerceAtLeast(0)
     var selected by remember(id) { mutableStateOf<String?>(null) }
 
@@ -156,11 +157,12 @@ private fun PartBubble(part: String) {
 @Composable
 private fun Actions(id: String) {
     val app = LocalApp.current
-    val v = app.data.vehicle(id)
+    val v = app.vehicle(id)
     for ((icon, action) in listOf(
         "📢" to { app.sounds.play(v.sound) },
         "💬" to { app.say(app.tr(v.use)) },
-        "🧩" to { app.go(Screen.Puzzle(v.id)) },
+        if (id.startsWith(Vehicle.PAINTED)) "🎨" to { app.go(Screen.Paint(id.removePrefix(Vehicle.PAINTED))) }
+        else "🧩" to { app.go(Screen.Puzzle(v.id)) },
     )) {
         Chunky(action, Modifier.size(76.dp, 76.dp)) { Text(icon, style = big(36)) }
     }
