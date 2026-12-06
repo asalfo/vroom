@@ -33,6 +33,20 @@ const spokeWheel = (cx, cy, r) =>
     const dx = Math.cos((a * Math.PI) / 180) * (r - 8), dy = Math.sin((a * Math.PI) / 180) * (r - 8);
     return `M${(cx - dx).toFixed(1)} ${(cy - dy).toFixed(1)} L${(cx + dx).toFixed(1)} ${(cy + dy).toFixed(1)}`;
   }).join(' '), 2, '#999') + C(cx, cy, 7, '#777');
+// a giant tyre with tread blocks all around, a ring, a blue rim and its bolts
+const monsterWheel = (cx, cy, r) =>
+  C(cx, cy, r, '#2d2d2d') +
+  [...Array(18)].map((_, k) => {
+    const a = (k * 20 * Math.PI) / 180, w = 0.09;
+    const pt = (ang, rr) => `${(cx + Math.cos(ang) * rr).toFixed(1)} ${(cy + Math.sin(ang) * rr).toFixed(1)}`;
+    return P(`M${pt(a - w, r - 2)} L${pt(a - w, r + 6)} L${pt(a + w, r + 6)} L${pt(a + w, r - 2)} Z`, '#2d2d2d');
+  }).join('') +
+  C(cx, cy, r * 0.8, '#3d3d3d') + C(cx, cy, r * 0.72, '#2d2d2d') +
+  C(cx, cy, r * 0.5, '#3aa0e8') + C(cx, cy, r * 0.36, '#d9d9d9') +
+  [0, 72, 144, 216, 288].map((d) => {
+    const a = (d * Math.PI) / 180;
+    return C((cx + Math.cos(a) * r * 0.25).toFixed(1), (cy + Math.sin(a) * r * 0.25).toFixed(1), 3, '#777');
+  }).join('') + C(cx, cy, r * 0.1, '#777');
 const rollers = (xs, y) => xs.map((x) => C(x, y, 14, '#888')).join('');
 
 // ---------- categories ----------
@@ -588,17 +602,22 @@ const VEHICLES = [
       en: 'A kid drew this monster truck! It has orange, green and blue stripes, and huge wheels for jumping.',
     },
     svg:
-      G('suspension', R(78, 146, 54, 12, '#444', 4) + R(273, 146, 54, 12, '#444', 4) +
-        L('M105 148 L93 142 L117 136 L93 130 L117 124 L105 118 M300 148 L288 142 L312 136 L288 130 L312 124 L300 118', 6, '#3aa0e8')) +
-      G('body', R(36, 54, 330, 72, '#eef2f5', 14) +
-        L('M50 74 L80 64 L110 78 L140 64 L170 78 L200 64 L230 78 L260 64 L290 78 L320 64 L350 74', 7, '#ff8a00') +
-        L('M50 91 L80 81 L110 95 L140 81 L170 95 L200 81 L230 95 L260 81 L290 95 L320 81 L350 91', 7, '#7ccf3a') +
-        L('M50 108 L80 98 L110 112 L140 98 L170 112 L200 98 L230 112 L260 98 L290 112 L320 98 L350 108', 7, '#3aa0e8') +
-        R(362, 64, 22, 54, '#2b2b2b', 6) + P('M384 70 L398 76 L384 82 Z M384 88 L398 94 L384 100 Z M384 106 L398 112 L384 118 Z', '#2b2b2b')) +
-      G('cabin', R(150, 6, 150, 52, '#2b2b2b', 12)) +
-      G('window', R(164, 16, 54, 34, GLASS, 5) + R(230, 16, 56, 34, GLASS, 5)) +
-      G('headlight', E(352, 64, 8, 6, '#ffe066')) +
-      G('wheel', W(105, 222, 70, '#e0e0e0') + W(300, 222, 70, '#e0e0e0')),
+      G('exhaust', R(126, 18, 10, 46, '#c8c8c8', 4) + R(140, 26, 10, 38, '#c8c8c8', 4) + R(124, 14, 14, 8, '#999', 3) + R(138, 22, 14, 8, '#999', 3)) +
+      G('suspension', R(70, 142, 60, 12, '#444', 4) + R(275, 142, 60, 12, '#444', 4) +
+        L('M100 146 L88 140 L112 134 L88 128 L112 122 L100 116 M305 146 L293 140 L317 134 L293 128 L317 122 L305 116', 6, '#3aa0e8') +
+        R(122, 118, 8, 30, '#ff8a00', 3) + R(327, 118, 8, 30, '#ff8a00', 3)) +
+      G('body', P('M24 126 L24 74 Q24 62 36 62 L156 62 L326 62 L370 68 Q386 70 386 86 L386 126 Z', '#f6f8fa') +
+        L('M36 82 L62 72 L88 86 L114 72 L140 86 L166 72 L192 86 L218 72 L244 86 L270 72 L296 86 L322 72 L348 86 L374 76', 7, '#ff8a00') +
+        L('M36 100 L62 90 L88 104 L114 90 L140 104 L166 90 L192 104 L218 90 L244 104 L270 90 L296 104 L322 90 L348 104 L374 94', 7, '#7ccf3a') +
+        L('M36 118 L62 108 L88 122 L114 108 L140 122 L166 108 L192 122 L218 108 L244 122 L270 108 L296 122 L322 108 L348 122 L374 112', 7, '#3aa0e8') +
+        L('M156 62 L36 62 Q24 62 24 74 L24 126 L386 126 L386 86 Q386 70 370 68 L326 62', 4, '#2b2b2b') +
+        R(378, 74, 18, 56, '#2b2b2b', 6) + P('M396 80 L400 85 L396 90 Z M396 98 L400 103 L396 108 Z M396 116 L400 121 L396 126 Z', '#2b2b2b') +
+        P('M24 76 Q14 76 14 86 Q14 96 24 96 Z', '#e53935')) +
+      G('cabin', P('M156 62 L176 16 Q178 10 186 10 L284 10 Q292 10 295 16 L326 62 Z', '#2b2b2b')) +
+      G('window', P('M180 54 L194 20 L232 20 L232 54 Z', GLASS) + P('M242 54 L242 20 L280 20 L304 54 Z', GLASS) +
+        L('M200 26 L190 48 M252 26 L246 40', 3, '#ffffff')) +
+      G('headlight', E(372, 80, 8, 6, '#ffe066') + C(214, 9, 5, '#ffe066') + C(235, 9, 5, '#ffe066') + C(256, 9, 5, '#ffe066')) +
+      G('wheel', monsterWheel(100, 222, 72) + monsterWheel(305, 222, 72)),
   },
   {
     id: 'quad', cat: 'city', sound: 'moto',
