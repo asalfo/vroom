@@ -120,6 +120,16 @@ const LOOKALIKES = [
   ['plane', 'fireplane'], ['boat', 'lifeboat'], ['icecream', 'camper'],
 ];
 
+// ---------- jobs ("Let's work"), besides the forklift's ----------
+// x = where the vehicle is, h = how high its moving part is (0..1). Each job is done 3 times;
+// a step is [which one to move, to where, what the voice says].
+const JOBS = [
+  { id: 'tractortrailer', x: 0, h: 1, steps: [['x', 60, 'hay1'], ['h', 0, 'hay2'], ['x', 340, 'hay3']] },
+  { id: 'dumptruck', x: 350, h: 0, steps: [['x', 110, 'tip1'], ['h', 1, 'tip2']] },
+  { id: 'excavator', x: 0, h: 1, steps: [['h', 0, 'dig1'], ['h', 1, 'dig2'], ['x', 232, 'dig3']] },
+  { id: 'combine', x: 0, h: 1, steps: [['h', 0, 'cut1'], ['x', 345, 'cut2']] },
+];
+
 // ---------- interface texts (shared by the website and the Android app) ----------
 const TXT = {
   discover: { es: 'Descubrir', fr: 'Découvrir', en: 'Discover' },
@@ -142,12 +152,15 @@ const TXT = {
   settings: { es: 'Ajustes', fr: 'Réglages', en: 'Settings' },
   playerName: { es: 'Nombre del niño', fr: "Prénom de l'enfant", en: "Child's name" },
   realistic: { es: 'Vehículos realistas', fr: 'Véhicules réalistes', en: 'Realistic vehicles' },
-  // play time: when it is over, the vehicles sleep for a while
+  // play time: when it is over, the vehicles rest for a while (by day) or go to sleep (by night)
+  restSoon: { es: 'Los vehículos están un poco cansados. ¡Dentro de un minuto van a descansar!', fr: 'Les véhicules sont un peu fatigués. Dans une minute, ils vont se reposer !', en: 'The vehicles are a bit tired. In one minute they are going to rest!' },
+  rest: { es: 'Los vehículos están cansados y quieren descansar. ¡Vuelve luego!', fr: 'Les véhicules sont fatigués et veulent se reposer. Reviens plus tard !', en: 'The vehicles are tired and want to rest. Come back later!' },
+  restName: { es: 'Los vehículos están cansados y quieren descansar. ¡Vuelve luego, {name}!', fr: 'Les véhicules sont fatigués et veulent se reposer. Reviens plus tard, {name} !', en: 'The vehicles are tired and want to rest. Come back later, {name}!' },
   playTime: { es: 'Tiempo de juego', fr: 'Temps de jeu', en: 'Play time' },
-  playRest: { es: 'Después, los vehículos duermen 30 minutos.', fr: 'Ensuite, les véhicules dorment 30 minutes.', en: 'Then the vehicles sleep for 30 minutes.' },
+  playRest: { es: 'Después, los vehículos descansan 30 minutos.', fr: 'Ensuite, les véhicules se reposent 30 minutes.', en: 'Then the vehicles rest for 30 minutes.' },
   sleepSoon: { es: 'Los vehículos tienen sueño. ¡Dentro de un minuto se van a dormir!', fr: 'Les véhicules ont sommeil. Dans une minute, ils vont dormir !', en: 'The vehicles are sleepy. In one minute they go to sleep!' },
-  sleep: { es: 'Los vehículos están cansados y se van a dormir. ¡Hasta luego!', fr: 'Les véhicules sont fatigués et vont dormir. À bientôt !', en: 'The vehicles are tired and go to sleep. See you soon!' },
-  sleepName: { es: 'Los vehículos están cansados y se van a dormir. ¡Hasta luego, {name}!', fr: 'Les véhicules sont fatigués et vont dormir. À bientôt, {name} !', en: 'The vehicles are tired and go to sleep. See you soon, {name}!' },
+  sleep: { es: 'Los vehículos están cansados y se van a dormir. ¡Buenas noches!', fr: 'Les véhicules sont fatigués et vont dormir. Bonne nuit !', en: 'The vehicles are tired and go to sleep. Good night!' },
+  sleepName: { es: 'Los vehículos están cansados y se van a dormir. ¡Buenas noches, {name}!', fr: 'Les véhicules sont fatigués et vont dormir. Bonne nuit, {name} !', en: 'The vehicles are tired and go to sleep. Good night, {name}!' },
   grownUps: { es: 'Para los mayores', fr: 'Pour les grands', en: 'For grown-ups' },
   // the family records the names with their own voice
   voices: { es: 'Vuestras voces', fr: 'Vos voix', en: 'Your voices' },
@@ -164,6 +177,17 @@ const TXT = {
   jobHigher: { es: '¡Más arriba!', fr: 'Plus haut !', en: 'Higher!' },
   jobLower: { es: '¡Más abajo!', fr: 'Plus bas !', en: 'Lower!' },
   jobDone: { es: '¡Buen trabajo! Todas las cajas están en su sitio.', fr: 'Beau travail ! Toutes les caisses sont à leur place.', en: 'Good work! All the boxes are in their place.' },
+  workDone: { es: '¡Buen trabajo! ¡Has terminado!', fr: 'Beau travail ! Tu as fini !', en: 'Good work! You have finished!' },
+  hay1: { es: '¡Pon el remolque debajo de la paja!', fr: 'Mets la remorque sous la paille !', en: 'Put the trailer under the straw!' },
+  hay2: { es: '¡Baja la paja!', fr: 'Descends la paille !', en: 'Lower the straw!' },
+  hay3: { es: '¡Lleva la paja a la granja!', fr: 'Porte la paille à la ferme !', en: 'Take the straw to the farm!' },
+  tip1: { es: '¡Marcha atrás, hasta el agujero!', fr: "Marche arrière, jusqu'au trou !", en: 'Go backwards to the hole!' },
+  tip2: { es: '¡Sube la caja y echa la arena!', fr: 'Lève la benne et verse le sable !', en: 'Lift the bed and tip out the sand!' },
+  dig1: { es: '¡Baja la cuchara y coge la arena!', fr: 'Baisse le godet et prends le sable !', en: 'Lower the bucket and scoop the sand!' },
+  dig2: { es: '¡Sube la cuchara!', fr: 'Lève le godet !', en: 'Lift the bucket!' },
+  dig3: { es: '¡Lleva la arena al camión!', fr: 'Porte le sable au camion !', en: 'Take the sand to the truck!' },
+  cut1: { es: '¡Baja el molinete!', fr: 'Baisse le rabatteur !', en: 'Lower the reel!' },
+  cut2: { es: '¡Adelante, corta el trigo!', fr: 'En avant, coupe le blé !', en: 'Go ahead, cut the wheat!' },
   // sound quiz
   listen: { es: '¿Qué suena?', fr: 'Quel est ce bruit ?', en: "What's that sound?" },
   // colouring
@@ -260,6 +284,8 @@ const PARTS = {
   spoiler: { es: 'el alerón', fr: "l'aileron", en: 'spoiler' },
   lifebuoy: { es: 'el salvavidas', fr: 'la bouée', en: 'life ring' },
   water: { es: 'el agua', fr: "l'eau", en: 'water' },
+  hay: { es: 'la paja', fr: 'la paille', en: 'straw' },
+  sand: { es: 'la arena', fr: 'le sable', en: 'sand' },
   suspension: { es: 'la suspensión', fr: 'la suspension', en: 'suspension' },
 };
 
@@ -308,8 +334,8 @@ const VEHICLES = [
       en: 'The tractor pulls the trailer and takes the straw from the field to the farm.',
     },
     svg:
-      R(38, 84, 62, 40, '#f2c84b', 8) + R(104, 84, 62, 40, '#f2c84b', 8) + R(70, 46, 64, 40, '#f2c84b', 8) +
-      L('M58 84 L58 112 M80 84 L80 112 M124 84 L124 112 M146 84 L146 112 M90 46 L90 84 M112 46 L112 84', 3, '#b98a1c') +
+      G('hay', R(38, 84, 62, 40, '#f2c84b', 8) + R(104, 84, 62, 40, '#f2c84b', 8) + R(70, 46, 64, 40, '#f2c84b', 8) +
+      L('M58 84 L58 112 M80 84 L80 112 M124 84 L124 112 M146 84 L146 112 M90 46 L90 84 M112 46 L112 84', 3, '#b98a1c')) +
       R(170, 190, 60, 12, '#555', 4) +
       G('trailer', P('M14 112 L190 112 L178 204 L26 204 Z', '#d9432f') + R(10, 106, 184, 14, '#b5301f', 4) + L('M72 122 L74 202 M130 122 L128 202', 4, '#b5301f')) +
       G('cabin', R(212, 74, 78, 120, '#2f7fd6', 10) + R(224, 88, 54, 52, GLASS)) +
@@ -387,7 +413,7 @@ const VEHICLES = [
     },
     svg:
       R(38, 210, 330, 20, '#555', 4) +
-      G('bed', P('M60 100 Q150 45 245 100 Z', '#c8a165') + P('M38 100 L262 100 L250 212 L52 212 Z', '#f5b800') + L('M62 135 L250 135 M60 170 L252 170', 3)) +
+      G('sand', P('M60 100 Q150 45 245 100 Z', '#c8a165')) + G('bed', P('M38 100 L262 100 L250 212 L52 212 Z', '#f5b800') + L('M62 135 L250 135 M60 170 L252 170', 3)) +
       G('cabin', cab(268, '#e63b2e')) +
       G('wheel', W(95, 238, 32) + W(170, 238, 32) + W(318, 238, 32)),
   },

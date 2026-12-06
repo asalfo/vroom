@@ -22,7 +22,9 @@ sealed interface Screen {
     data object Home : Screen
     data object Explore : Screen
     data object Garage : Screen
+    data object JobPick : Screen
     data object Job : Screen
+    data class Work(val id: String) : Screen
     data object Listen : Screen
     data object PaintPick : Screen
     data object Count : Screen
@@ -44,6 +46,7 @@ fun Screen.parent(): Screen = when (this) {
     is Screen.Detail -> if (garage) Screen.Garage else Screen.Explore
     is Screen.Puzzle -> Screen.PuzzlePick
     is Screen.Paint -> Screen.PaintPick
+    Screen.Job, is Screen.Work -> Screen.JobPick
     Screen.Voices -> Screen.Settings
     else -> Screen.Home
 }
@@ -95,6 +98,9 @@ class AppState(context: Context) {
     /** What to do once a grown-up has solved the sum; null = no sum on screen. */
     var gate by mutableStateOf<(() -> Unit)?>(null)
 
+    /** The number keys to type the play time are on screen. */
+    var askMinutes by mutableStateOf(false)
+
     /** Said "hello" since the app was opened? (greet the child once per launch) */
     var greeted = false
 
@@ -113,11 +119,11 @@ class AppState(context: Context) {
         val slept = play.asleep
         play.check()
         if (play.asleep) {
-            if (!slept) { gate = null; go(Screen.Home) }
+            if (!slept) { gate = null; askMinutes = false; go(Screen.Home) }
             return
         }
         if (slept) speaker.stop()
-        if (screen != Screen.Settings && screen != Screen.Voices && play.tick()) say(t("sleepSoon"), queue = true)
+        if (screen != Screen.Settings && screen != Screen.Voices && play.tick()) say(t(if (PlayTime.isNight()) "sleepSoon" else "restSoon"), queue = true)
     }
 
     fun back() = go(screen.parent())
@@ -190,8 +196,8 @@ class AppState(context: Context) {
         if (!play.asleep) speaker.say(text, l, queue)
     }
 
-    /** "The vehicles go to sleep": the only thing said while they sleep. */
-    fun sayGoodNight() = speaker.say(named("sleep", lang), lang)
+    /** "The vehicles go to sleep" (by night) or "want to rest" (by day): the only thing said meanwhile. */
+    fun sayPlayOver(dark: Boolean) = speaker.say(named(if (dark) "sleep" else "rest", lang), lang)
 
     /** Vehicles in the chosen category (all of them for "all"). */
     fun inCat() = data.vehicles.filter { cat == "all" || it.cat == cat }

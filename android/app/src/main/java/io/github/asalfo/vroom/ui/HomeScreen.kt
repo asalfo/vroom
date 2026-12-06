@@ -87,7 +87,7 @@ fun HomeScreen() {
                 Triple("👆", "findPart", Pink) to Screen.Parts,
                 Triple("🔧", "workshop", Purple) to Screen.Workshop,
                 Triple("🏠", "garage", GarageRed) to Screen.Garage,
-                Triple("📦", "job", JobGreen) to Screen.Job,
+                Triple("📦", "job", JobGreen) to Screen.JobPick,
                 Triple("👂", "listen", ListenGold) to Screen.Listen,
                 Triple("🎨", "paint", PaintBlue) to Screen.PaintPick,
                 Triple("🔢", "count", CountGreen) to Screen.Count,

@@ -64,6 +64,10 @@ class Vehicle(
     }
 }
 
+/** A job of "Let's work": [x], [h] = where the vehicle and its moving part start; one step after another, three times. */
+class JobDef(val id: String, val x: Float, val h: Float, val steps: List<JobStep>)
+class JobStep(val drive: Boolean, val to: Float, val key: String)
+
 class PartInfo(val name: L10n, val plural: Boolean)
 class Paint(val hex: String, val name: L10n)
 class Category(val id: String, val icon: String, val name: L10n)
@@ -79,6 +83,7 @@ class VroomData(
     val numbers: List<L10n>,
     /** Groups of vehicles that look alike (for the pairs game). */
     val lookalikes: List<List<String>>,
+    val jobs: List<JobDef>,
     val vehicles: List<Vehicle>,
 ) {
     fun vehicle(id: String) = vehicles.first { it.id == id }
@@ -111,6 +116,11 @@ class VroomData(
             val paints = json.getJSONArray("paints").objects().map { Paint(it.getString("hex"), l10n(it.getJSONObject("name"))) }
             return VroomData(texts, categories, parts, families, paints, json.getJSONArray("numbers").objects().map(::l10n),
                 json.getJSONArray("lookalikes").let { a -> List(a.length()) { i -> a.getJSONArray(i).let { g -> List(g.length()) { g.getString(it) } } } },
+                json.getJSONArray("jobs").objects().map { j ->
+                    JobDef(j.getString("id"), j.f("x"), j.f("h"), j.getJSONArray("steps").let { a ->
+                        List(a.length()) { i -> a.getJSONArray(i).let { s -> JobStep(s.getString(0) == "x", s.getDouble(1).toFloat(), s.getString(2)) } }
+                    })
+                },
                 vehicles,
             )
         }

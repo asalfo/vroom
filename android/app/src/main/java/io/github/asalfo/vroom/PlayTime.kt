@@ -14,7 +14,7 @@ import androidx.core.content.edit
 class PlayTime(private val prefs: SharedPreferences) {
 
     /** Minutes; 0 = no limit. */
-    var limit by mutableIntStateOf(prefs.getInt("limit", 15).takeIf { it in CHOICES } ?: 15)
+    var limit by mutableIntStateOf(prefs.getInt("minutes", 60).takeIf { it in 0..MAX } ?: 60)
         private set
     var asleep by mutableStateOf(false)
         private set
@@ -54,10 +54,13 @@ class PlayTime(private val prefs: SharedPreferences) {
         return used == (limit - 1) * 60
     }
 
-    private fun save() = prefs.edit { putInt("limit", limit); putInt("used", used); putLong("lastPlayed", last) }
+    private fun save() = prefs.edit { putInt("minutes", limit); putInt("used", used); putLong("lastPlayed", last) }
 
     companion object {
-        val CHOICES = listOf(0, 10, 15, 20, 30)
+        fun isNight() = java.time.LocalTime.now().hour.let { it >= 20 || it < 7 }
+
+        val CHOICES = listOf(0, 15, 30, 60) // any other number can be typed in
+        const val MAX = 600
         private const val REST_MS = 30 * 60_000L
     }
 }

@@ -7,10 +7,10 @@ import vm from 'node:vm';
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(
-  readFileSync('js/data.js', 'utf8') + ';this.out = { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS, NUMBERS, LOOKALIKES };',
+  readFileSync('js/data.js', 'utf8') + ';this.out = { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS, NUMBERS, LOOKALIKES, JOBS };',
   ctx,
 );
-const { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS, NUMBERS, LOOKALIKES } = ctx.out;
+const { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS, NUMBERS, LOOKALIKES, JOBS } = ctx.out;
 
 // ---- tiny parser for the SVG fragments written with the helpers in data.js ----
 const DEFAULT_STROKE = '#2b2b2b', DEFAULT_WIDTH = 4;
@@ -88,6 +88,7 @@ const out = {
   paints: PAINTS,
   numbers: NUMBERS,
   lookalikes: LOOKALIKES,
+  jobs: JOBS,
   vehicles: VEHICLES.map((v) => ({
     id: v.id, cat: v.cat, mine: !!v.mine, sound: v.sound, name: v.name, use: v.use, parts: v.parts, wheels: v.wheels,
     shapes: parseSvg(v.svg, v.id),
@@ -95,6 +96,10 @@ const out = {
 };
 
 // sanity checks
+for (const j of JOBS) {
+  if (!VEHICLES.some((v) => v.id === j.id)) throw new Error(`JOBS: no vehicle "${j.id}"`);
+  for (const [, , key] of j.steps) if (!TXT[key]) throw new Error(`JOBS: no text "${key}"`);
+}
 for (const id of LOOKALIKES.flat()) if (!VEHICLES.some((v) => v.id === id)) throw new Error(`LOOKALIKES: no vehicle "${id}"`);
 for (const v of out.vehicles) {
   for (const p of v.parts) if (!PARTS[p]) throw new Error(`${v.id}: part "${p}" missing in PARTS`);

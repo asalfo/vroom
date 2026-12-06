@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -31,7 +34,10 @@ import io.github.asalfo.vroom.ui.CountScreen
 import io.github.asalfo.vroom.ui.GarageScreen
 import io.github.asalfo.vroom.ui.GateScreen
 import io.github.asalfo.vroom.ui.HomeScreen
+import io.github.asalfo.vroom.ui.JobPickScreen
 import io.github.asalfo.vroom.ui.JobScreen
+import io.github.asalfo.vroom.ui.MinutesScreen
+import io.github.asalfo.vroom.ui.WorkScreen
 import io.github.asalfo.vroom.ui.ListenScreen
 import io.github.asalfo.vroom.ui.NightScreen
 import io.github.asalfo.vroom.ui.PaintPickScreen
@@ -60,7 +66,12 @@ class MainActivity : ComponentActivity() {
         hideSystemBars()
         app = AppState(this)
         setContent {
-            CompositionLocalProvider(LocalApp provides app, LocalTextStyle provides big(20)) {
+            // on a tablet everything is drawn bigger
+            val d = LocalDensity.current
+            val zoom = (LocalConfiguration.current.smallestScreenWidthDp / 600f).coerceIn(1f, 1.4f)
+            CompositionLocalProvider(
+                LocalApp provides app, LocalTextStyle provides big(20), LocalDensity provides Density(d.density * zoom, d.fontScale),
+            ) {
                 BackHandler(enabled = app.screen != Screen.Home) { app.back() }
                 Box(Modifier.fillMaxSize().background(SkyBrush)) {
                     Crossfade(app.screen, Modifier.windowInsetsPadding(WindowInsets.displayCutout), tween(200), label = "screen") { s ->
@@ -69,6 +80,8 @@ class MainActivity : ComponentActivity() {
                             Screen.Explore -> ExploreScreen()
                             Screen.Garage -> GarageScreen()
                             Screen.Job -> JobScreen()
+                            Screen.JobPick -> JobPickScreen()
+                            is Screen.Work -> WorkScreen(s.id)
                             Screen.Listen -> ListenScreen()
                             Screen.Count -> CountScreen()
                             Screen.Pairs -> PairsScreen()
@@ -87,6 +100,7 @@ class MainActivity : ComponentActivity() {
                     ConfettiLayer()
                     if (app.play.asleep) NightScreen()
                     app.gate?.let { GateScreen(it) }
+                    if (app.askMinutes) MinutesScreen()
                     LifecycleResumeEffect(Unit) {
                         val clock = lifecycleScope.launch { while (true) { app.second(); delay(1000) } }
                         onPauseOrDispose { clock.cancel() }

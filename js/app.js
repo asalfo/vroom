@@ -102,17 +102,19 @@ function sayNext(me) {
 }
 
 // ---------- play time ----------
+const isNight = (h = new Date().getHours()) => h >= 20 || h < 7;
 // Only counts while a game is on screen (not in the settings). When it is over the vehicles sleep;
 // 30 minutes without playing, or a grown-up, wakes them up. Closing the page does not start it again.
 const Play = {
-  CHOICES: [0, 10, 15, 20, 30], // minutes; 0 = no limit
+  CHOICES: [0, 15, 30, 60], // minutes; 0 = no limit (any other number can be typed in)
+  MAX: 600,
   REST: 30 * 60e3,
-  limit: +(localStorage.getItem('vroom.limit') ?? 15),
+  limit: +(localStorage.getItem('vroom.minutes') ?? 60),
   used: +localStorage.getItem('vroom.used') || 0, // seconds
   last: +localStorage.getItem('vroom.last') || 0, // when the child last played
   asleep: false,
   save() {
-    localStorage.setItem('vroom.limit', this.limit);
+    localStorage.setItem('vroom.minutes', this.limit);
     localStorage.setItem('vroom.used', this.used);
     localStorage.setItem('vroom.last', this.last);
   },
@@ -133,7 +135,7 @@ const Play = {
     this.used++;
     this.last = Date.now();
     this.save();
-    if (this.used === (this.limit - 1) * 60) say(t('sleepSoon'), S.lang, true);
+    if (this.used === (this.limit - 1) * 60) say(t(isNight() ? 'sleepSoon' : 'restSoon'), S.lang, true);
   },
   wake() {
     this.asleep = false;
@@ -141,9 +143,9 @@ const Play = {
     document.querySelector('.night')?.remove();
   },
 };
-if (!Play.CHOICES.includes(Play.limit)) Play.limit = 15;
+if (!(Play.limit >= 0 && Play.limit <= Play.MAX)) Play.limit = 60;
 
-// the vehicles are asleep: moon, stars, and a padlock for the grown-ups
+// play time is over: by night the vehicles sleep under the moon, by day they rest in the sun; a padlock for the grown-ups
 function night() {
   go(home);
   hush();
@@ -151,14 +153,15 @@ function night() {
   Play.save();
   document.querySelector('.gate')?.remove();
   const el = document.createElement('div');
-  el.className = 'night';
-  el.innerHTML = `${[...Array(24)].map(() => `<i style="left:${Math.random() * 100}%;top:${Math.random() * 60}%;animation-delay:${Math.random() * 3}s">✦</i>`).join('')}
-    <span class="moon">🌙</span>
-    <div class="sleepers">${VEHICLES.filter((v) => v.mine).slice(0, 3).map((v, k) => `<div><em style="animation-delay:${k * 0.7}s">💤</em>${svgOf(v)}</div>`).join('')}</div>
+  const dark = isNight();
+  el.className = dark ? 'night' : 'night day';
+  el.innerHTML = `${!dark ? '<u style="left:8%;top:12%">☁️</u><u style="right:10%;top:22%">☁️</u>' : [...Array(24)].map(() => `<i style="left:${Math.random() * 100}%;top:${Math.random() * 60}%;animation-delay:${Math.random() * 3}s">✦</i>`).join('')}
+    <span class="moon">${dark ? '🌙' : '☀️'}</span>
+    <div class="sleepers">${VEHICLES.filter((v) => v.mine).slice(0, 3).map((v, k) => `<div><em style="animation-delay:${k * 0.7}s">${dark ? '💤' : '😌'}</em>${svgOf(v)}</div>`).join('')}</div>
     <button class="btn lock" aria-label="${t('grownUps')}">🔒</button>
     <div class="more hidden"><button class="btn" data-more="5">+5 min</button><button class="btn" data-more="15">+15 min</button></div>`;
   document.body.appendChild(el);
-  const tell = () => talkNow(named('sleep'), S.lang);
+  const tell = () => talkNow(named(dark ? 'sleep' : 'rest'), S.lang);
   el.querySelector('.sleepers').onclick = tell;
   el.querySelector('.lock').onclick = () => gate(() => {
     el.querySelector('.lock').classList.add('hidden');
@@ -168,25 +171,41 @@ function night() {
   setTimeout(() => { if (Play.asleep && el.isConnected) tell(); }, 800);
 }
 
+// big number keys over the screen; onKey(key, close) gets each one
+function keypad(title, keys, onKey) {
+  const el = document.createElement('div');
+  el.className = 'gate';
+  el.innerHTML = `<div class="gbox"><b>${title}</b><p></p><div class="keys">${keys.map((k) => `<button class="btn" data-k="${k}">${k}</button>`).join('')}</div></div>`;
+  document.body.appendChild(el);
+  el.onclick = (e) => { if (e.target === el) el.remove(); };
+  el.querySelectorAll('[data-k]').forEach((x) => (x.onclick = () => onKey(x.dataset.k, () => el.remove())));
+  return (text) => { el.querySelector('p').textContent = text; };
+}
 // a sum that a small child cannot do
 function gate(onOk) {
   const rnd = () => 4 + Math.floor(Math.random() * 6);
   let a, b, typed;
-  const el = document.createElement('div');
-  el.className = 'gate';
-  el.innerHTML = `<div class="gbox"><b>🔒 ${t('grownUps')}</b><p></p><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '✖', 0, '⌫'].map((k) => `<button class="btn" data-k="${k}">${k}</button>`).join('')}</div></div>`;
-  document.body.appendChild(el);
-  const show = () => { el.querySelector('p').textContent = `${a} × ${b} = ${typed.padEnd(2, '_')}`; };
-  const ask = () => { a = rnd(); b = rnd(); typed = ''; show(); };
-  el.querySelectorAll('[data-k]').forEach((x) => (x.onclick = () => {
-    const k = x.dataset.k;
-    if (k === '✖') return el.remove();
+  const show = keypad(`🔒 ${t('grownUps')}`, [1, 2, 3, 4, 5, 6, 7, 8, 9, '✖', 0, '⌫'], (k, close) => {
+    if (k === '✖') return close();
     typed = k === '⌫' ? typed.slice(0, -1) : typed + k;
-    show();
+    draw();
     if (typed.length < 2) return;
-    if (+typed === a * b) { el.remove(); onOk(); } else { Sound.play('oops'); ask(); }
-  }));
+    if (+typed === a * b) { close(); onOk(); } else { Sound.play('oops'); ask(); }
+  });
+  const draw = () => show(`${a} × ${b} = ${typed.padEnd(2, '_')}`);
+  const ask = () => { a = rnd(); b = rnd(); typed = ''; draw(); };
   ask();
+}
+// any number of minutes
+function askMinutes(onOk) {
+  let typed = '';
+  const show = keypad(`⏰ ${t('playTime')}`, [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✔'], (k, close) => {
+    if (k === '✔') { if (+typed) { close(); onOk(Math.min(+typed, Play.MAX)); } return; }
+    typed = k === '⌫' ? typed.slice(0, -1) : (typed + k).slice(0, 3);
+    draw();
+  });
+  const draw = () => show(`${typed || '__'} min`);
+  draw();
 }
 
 // ---------- small UI helpers ----------
@@ -304,7 +323,7 @@ function home() {
   app.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => {
     S.lang = b.dataset.lang; save(); home(); say(hello());
   }));
-  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job, listen, paint: paintPick, count, pairs };
+  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job: jobPick, listen, paint: paintPick, count, pairs };
   app.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => {
     say(b.querySelector('b').textContent);
     go(screens[b.dataset.go]);
@@ -620,15 +639,21 @@ function settings() {
     </label>
     <div class="panel">
       <span class="ptitle">⏰ ${t('playTime')}</span>
-      <div class="mins">${Play.CHOICES.map((m) => `<button class="btn ${m === Play.limit ? 'on' : ''}" data-min="${m}">${m || '∞'}</button>`).join('')}<b>min</b></div>
+      <div class="mins">${Play.CHOICES.map((m) => `<button class="btn" data-min="${m}">${m === 60 ? '1 h' : m || '∞'}</button>`).join('')}<button class="btn field" data-other></button></div>
       <span class="prest">${t('playRest')}</span>
     </div>
     ${Voices.supported ? `<button class="btn panel voices-go" data-voices><span>🎙️</span><b>${t('voices')}</b><span>▶</span></button>` : ''}
     <button class="btn ok" data-ok>✔</button>`;
-  app.querySelectorAll('[data-min]').forEach((b) => (b.onclick = () => gate(() => {
-    Play.setLimit(+b.dataset.min);
-    app.querySelectorAll('[data-min]').forEach((x) => x.classList.toggle('on', x === b));
-  })));
+  const other = app.querySelector('[data-other]');
+  const drawMins = () => {
+    const custom = !Play.CHOICES.includes(Play.limit);
+    app.querySelectorAll('[data-min]').forEach((x) => x.classList.toggle('on', +x.dataset.min === Play.limit));
+    other.classList.toggle('on', custom);
+    other.textContent = custom ? `✏️ ${Play.limit}` : '✏️ __';
+  };
+  drawMins();
+  app.querySelectorAll('[data-min]').forEach((b) => (b.onclick = () => gate(() => { Play.setLimit(+b.dataset.min); drawMins(); })));
+  other.onclick = () => gate(() => askMinutes((m) => { Play.setLimit(m); drawMins(); }));
   app.querySelector('[data-voices]')?.addEventListener('click', () => go(voicesScreen));
   const input = app.querySelector('#kid');
   input.value = S.name;
@@ -950,6 +975,13 @@ const JOB = {
   TOL: 24,
   COLORS: { Red: '#e53935', Blue: '#2f7fd6', Yellow: '#ffc400' },
 };
+function jobPick() {
+  app.className = 'screen jobpick';
+  app.innerHTML = topbar(true, `<b class="title">${t('job')}</b>`) + `<div class="grid">${['forkliftk5', ...JOBS.map((j) => j.id)].map((id) =>
+    `<button class="card" data-id="${id}">${svgOf(byId(id))}<b>${cap(vName(byId(id)))}</b></button>`).join('')}</div>`;
+  bindBack(() => go(home));
+  app.querySelectorAll('.card').forEach((c) => (c.onclick = () => (c.dataset.id === 'forkliftk5' ? go(job) : go(work, c.dataset.id))));
+}
 function job() {
   const J = JOB, v = byId('forkliftk5');
   const shelfOf = {}; // colour → height of its shelf
@@ -977,7 +1009,7 @@ function job() {
       </svg></div>
       <div class="pad"><button class="jb" data-ax="h" data-d="1">▲</button><button class="jb" data-ax="h" data-d="-1">▼</button></div>
     </div>`;
-  bindBack(() => go(home));
+  bindBack(() => go(jobPick));
   const $ = (s) => app.querySelector(s);
   const site = $('.site'), truck = $('.truck'), load = $('.load'), spot = $('.spot'), question = $('.question');
   truck.querySelector('.vshadow')?.remove();
@@ -1104,6 +1136,175 @@ function job() {
   site.onpointerup = site.onpointercancel = () => (finger = null);
 
   nextBox();
+  requestAnimationFrame(frame);
+}
+
+// The other jobs (JOBS in data.js): same buttons, one step after another. Same numbers in the Android app (ui/WorkScreen.kt).
+function work(id) {
+  const def = JOBS.find((j) => j.id === id), v = byId(id), F = JOB.FLOOR, K = JOB.K, TIMES = 3;
+  let { x, h } = def, step = 0, count = 0, phase = 'play', p = 0; // phase: play → pour (p goes 0..1) → back → play … won
+  let from = x;
+  const held = { x: 0, h: 0 }, lastSound = {};
+  const pic = (veh, cls) => `<g class="${cls}">${svgOf(veh).replace('<svg ', '<svg width="240" height="180" style="overflow:visible" ')}</g>`;
+  const ground = { dumptruck: '#b98d5a', excavator: '#b98d5a' }[id] || '#a9b85a';
+  const still = { // what never moves, behind the vehicle
+    tractortrailer: `<g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"><path d="M430 410 V280 L515 215 L600 280 V410 Z" fill="#c0392b"/><path d="M420 286 L515 210 L610 286" fill="none" stroke="#fff" stroke-width="9"/><rect x="468" y="318" width="94" height="92" fill="#5a2a20"/></g>`,
+    dumptruck: `<path d="M20 408 H140 L128 452 H32 Z" fill="#5f3f22"/>`,
+    excavator: pic(byId('dumptruck'), 'other'),
+    combine: '',
+  }[id];
+  app.className = 'screen job';
+  app.innerHTML = `${topbar(true)}
+    <button class="question"></button>
+    <div class="jobarea">
+      <div class="pad"><button class="jb" data-ax="x" data-d="-1">◀</button><button class="jb" data-ax="x" data-d="1">▶</button></div>
+      <div class="site out"><svg viewBox="0 0 600 460" preserveAspectRatio="xMidYMax meet">
+        <circle cx="60" cy="60" r="34" fill="#ffd94a"/><path d="M-3000 ${F} H3600 V360 Q2000 300 600 350 Q430 300 300 345 Q120 290 -100 350 Q-1500 300 -3000 360 Z" fill="#b9dd8c"/>
+        <rect x="-3000" y="${F}" width="6600" height="60" fill="${ground}"/>
+        ${still}<g class="behind"></g>${pic(v, 'truck')}<g class="ahead"></g><g class="dots"></g>
+      </svg></div>
+      <div class="pad"><button class="jb" data-ax="h" data-d="1">▲</button><button class="jb" data-ax="h" data-d="-1">▼</button></div>
+    </div>`;
+  bindBack(() => go(jobPick));
+  const $ = (s) => app.querySelector(s);
+  const site = $('.site'), truck = $('.truck'), back = $('.behind'), front = $('.ahead'), question = $('.question');
+  app.querySelectorAll('.vshadow').forEach((e) => e.remove());
+  const part = (n, g = truck) => g.querySelector(`[data-part=${n}]`);
+  if (id === 'excavator') $('.other').setAttribute('transform', `translate(372 ${F - 162})`);
+  part('hay')?.remove();
+  site.querySelectorAll('.part').forEach((g) => { g.style.transformBox = 'view-box'; g.style.transformOrigin = '0 0'; }); // turn around points of the picture
+  const cur = () => def.steps[step];
+  const text = () => t(cur()[2]);
+  const tell = (queue) => { question.textContent = `🔊 ${text()}`; say(text(), S.lang, queue); };
+  question.onclick = () => phase === 'play' && say(text());
+  const sound = (name, every) => {
+    const now = performance.now();
+    if (now - (lastSound[name] || -1e9) > every) { lastSound[name] = now; Sound.play(name); }
+  };
+
+  const bale = (bx, by) => `<g transform="translate(${bx} ${by})" stroke="#2b2b2b" stroke-width="3"><rect x="-32" y="-44" width="64" height="44" rx="8" fill="#f2c84b"/><path d="M-12 -44 V0 M12 -44 V0" stroke="#b98a1c"/></g>`;
+  const sand = (cx, cy, r) => (r > 1 ? `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.7}" fill="#c8a165" stroke="#8a6a3a" stroke-width="3"/>` : '');
+  const pouring = (ax, ay, bx, by) => [0, 0.25, 0.5, 0.75].map((o) => { const f = (p * 4 + o) % 1; return sand(ax + (bx - ax) * f, ay + (by - ay) * f * f, 9); }).join('');
+  const scenes = {
+    tractortrailer() {
+      const on = phase === 'play' && step === 2;
+      let b = '';
+      if (phase === 'play' && !on) { const y = 322 - h * 110; b = `<path d="M120 -3000 V${y - 44}" stroke="#555" stroke-width="5"/>` + bale(120, y); }
+      else if (on) b = bale(x + 60, 322);
+      else if (phase === 'pour') b = bale(x + 60 + (515 - x - 60) * p, 322 + 84 * p - Math.sin(p * Math.PI) * 90);
+      back.innerHTML = b;
+    },
+    dumptruck() {
+      const full = (count + (phase === 'pour' ? p : 0)) / TIMES, y = 452 - 44 * full, w = 48 + 12 * full;
+      back.innerHTML = full ? `<path d="M${80 - w} ${y} H${80 + w} L128 452 H32 Z" fill="#c8a165"/>` : '';
+      [part('bed'), part('sand')].forEach((g) => g.setAttribute('transform', `rotate(${-42 * h} 52 212)`));
+      part('sand').style.display = phase === 'play' || (phase === 'pour' && p < 0.6) ? '' : 'none';
+      front.innerHTML = phase === 'pour' ? pouring(x + 18, 345, 85, 440) : '';
+    },
+    excavator() {
+      const a = 15 - 70 * h, r = (a * Math.PI) / 180;
+      [part('arm'), part('bucket')].forEach((g) => g.setAttribute('transform', `rotate(${a} 214 174)`));
+      const bx = x + (214 + 136 * Math.cos(r) + 24 * Math.sin(r)) * K, by = F - 162 + (174 + 136 * Math.sin(r) - 24 * Math.cos(r)) * K;
+      const has = phase === 'play' && step > 0;
+      back.innerHTML = phase === 'play' && !step ? `<path d="M168 ${F} Q214 ${F - 78} 262 ${F} Z" fill="#c8a165" stroke="#8a6a3a" stroke-width="3"/>` : '';
+      front.innerHTML = has ? sand(bx, by, 17) : phase === 'pour' ? pouring(bx, by + 20, 450, 310) : '';
+      const full = Math.max(0.01, (count + (phase === 'pour' ? p : 0)) / TIMES);
+      part('sand', $('.other')).setAttribute('transform', `translate(0 100) scale(1 ${full}) translate(0 -100)`);
+    },
+    combine() {
+      part('reel').setAttribute('transform', `translate(0 ${-34 * h})`);
+      let b = '';
+      for (let wx = 262; wx < 600; wx += 13) {
+        const cut = phase !== 'play' || x + 228 > wx;
+        b += cut ? `<path d="M${wx} ${F} v-12" stroke="#c99a2e" stroke-width="4"/>` : `<path d="M${wx} ${F} v-62" stroke="#c99a2e" stroke-width="4"/><ellipse cx="${wx}" cy="${F - 68}" rx="5" ry="15" fill="#f2c84b" stroke="#b98a1c" stroke-width="2"/>`;
+      }
+      back.innerHTML = b;
+    },
+  };
+  function draw() {
+    truck.setAttribute('transform', `translate(${x} ${F - 162})`);
+    scenes[id]();
+    $('.dots').innerHTML = [...Array(TIMES)].map((_, k) => `<circle cx="${260 + k * 40}" cy="30" r="13" fill="${k < count ? '#4bb543' : '#fff'}" stroke="#2b2b2b" stroke-width="3"/>`).join('');
+    const n = phase === 'play' ? cur()[0] + Math.sign(cur()[1] - from) : '';
+    app.querySelectorAll('.jb').forEach((b) => b.classList.toggle('next', b.dataset.ax + b.dataset.d === n));
+  }
+  function begin(queue) {
+    from = cur()[0] === 'x' ? x : h;
+    tell(queue);
+  }
+  function move(dx, dh) {
+    if (phase !== 'play') return;
+    const [ax, to] = cur();
+    let val = (ax === 'x' ? x : h) + (ax === 'x' ? dx : dh);
+    val = Math.max(Math.min(from, to), Math.min(Math.max(from, to), val));
+    if (ax === 'x') x = val; else h = val;
+    if (Math.abs(val - to) > (ax === 'x' ? 1 : 0.02)) return;
+    if (ax === 'x') x = to; else h = to;
+    Sound.play('clank');
+    if (++step < def.steps.length) begin(true);
+    else finish();
+  }
+  const glide = async (ms, each) => {
+    const t0 = performance.now();
+    for (let f = 0; f < 1 && site.isConnected;) { f = Math.min(1, (performance.now() - t0) / ms); each(f); await wait(16); }
+    return site.isConnected;
+  };
+  async function finish() {
+    phase = 'pour'; p = 0;
+    if (!(await glide(id === 'combine' ? 300 : 1300, (f) => (p = f)))) return;
+    count++;
+    Sound.play('pop'); addStar(); say(bravo());
+    phase = 'back'; p = 0;
+    const [x0, h0] = [x, h];
+    if (count < TIMES) {
+      const ok = await glide(1600, (f) => { x = x0 + (def.x - x0) * f; h = h0 + (def.h - h0) * f; });
+      if (!ok) return;
+      phase = 'play'; step = 0;
+      begin(true);
+      return;
+    }
+    phase = 'won';
+    Sound.play('win'); confetti();
+    say(t('workDone'), S.lang, true);
+    await wait(900);
+    if (!site.isConnected) return;
+    const o = document.createElement('div');
+    o.className = 'overlay';
+    o.innerHTML = `<div class="win">${svgOf(v)}<b>${t('workDone').split('!')[0]}!</b><div class="row"><button class="btn act" data-a="again">🔁</button><button class="btn act" data-a="jobs">📦</button><button class="btn act" data-a="home">🏠</button></div></div>`;
+    app.append(o);
+    o.querySelector('[data-a=again]').onclick = () => go(work, id);
+    o.querySelector('[data-a=jobs]').onclick = () => go(jobPick);
+    o.querySelector('[data-a=home]').onclick = () => go(home);
+  }
+  let last = performance.now();
+  function frame(now) {
+    if (!site.isConnected) return;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    if (phase === 'play' && (held.x || held.h)) {
+      if (held.x > 0) sound('engine', 2500); else if (held.x < 0) sound('beep', 1500);
+      if (held.h) sound('hum', 2500);
+      move(held.x * JOB.SPEED * dt, held.h * 0.6 * dt);
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+  app.querySelectorAll('.jb').forEach((b) => {
+    const ax = b.dataset.ax, d = +b.dataset.d;
+    const off = () => { if (held[ax] === d) held[ax] = 0; b.classList.remove('down'); };
+    b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); held[ax] = d; b.classList.add('down'); };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = off;
+    b.oncontextmenu = (e) => e.preventDefault();
+  });
+  let finger = null;
+  site.onpointerdown = (e) => { site.setPointerCapture(e.pointerId); finger = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
+  site.onpointermove = (e) => {
+    if (finger?.id !== e.pointerId) return;
+    const k = Math.min(site.clientWidth / 600, site.clientHeight / 460);
+    move((e.clientX - finger.x) / k, (finger.y - e.clientY) / k / 150);
+    finger.x = e.clientX; finger.y = e.clientY;
+  };
+  site.onpointerup = site.onpointercancel = () => (finger = null);
+  begin(false);
   requestAnimationFrame(frame);
 }
 

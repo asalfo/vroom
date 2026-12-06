@@ -48,6 +48,8 @@ data class PartFx(
     val scale: Float = 1f, val degrees: Float = 0f, val scaleY: Float = 1f, val fromBottom: Boolean = false,
     val hidden: Boolean = false, val grey: Boolean = false, val dx: Float = 0f, val dy: Float = 0f, val outline: Boolean = false,
     val roll: Float = 0f,
+    /** What [degrees] turns around; null = the part's centre. */
+    val pivot: Offset? = null,
 )
 
 /**
@@ -310,7 +312,7 @@ class VehicleArt(shapes: List<Shape>) {
         if (f == null || (f.scale == 1f && f.degrees == 0f && f.scaleY == 1f && f.dx == 0f && f.dy == 0f && f.roll == 0f)) { block(); return }
         val b = partBounds[item.part] ?: return block()
         val c = if (f.fromBottom) Offset(b.center.x, b.bottom) else b.center
-        withTransform({ translate(f.dx, f.dy); scale(f.scale, f.scale * f.scaleY, c); rotate(f.degrees, c); if (f.roll != 0f) rotate(f.roll, hubOf(item)) }) { block() }
+        withTransform({ translate(f.dx, f.dy); scale(f.scale, f.scale * f.scaleY, c); rotate(f.degrees, f.pivot ?: c); if (f.roll != 0f) rotate(f.roll, hubOf(item)) }) { block() }
     }
 
     private fun DrawScope.drawText(s: Shape) = drawIntoCanvas { canvas ->

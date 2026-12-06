@@ -110,9 +110,14 @@ fun SettingsScreen() {
                         Chunky(
                             { focus.clearFocus(); app.gate = { app.play.updateLimit(m) } }, Modifier.weight(1f).height(60.dp),
                             color = if (on) Orange else Color(0xFFF1F1F1), shape = RoundedCornerShape(16.dp),
-                        ) { Text(if (m == 0) "∞" else "$m", style = big(22, if (on) Color.White else Ink)) }
+                        ) { Text(if (m == 0) "∞" else if (m == 60) "1 h" else "$m", style = big(22, if (on) Color.White else Ink)) }
                     }
-                    Text("min", style = big(20))
+                    // any number of minutes
+                    val custom = app.play.limit !in PlayTime.CHOICES
+                    Chunky(
+                        { focus.clearFocus(); app.gate = { app.askMinutes = true } }, Modifier.weight(1.5f).height(60.dp),
+                        color = if (custom) Orange else Color(0xFFE3E3E3), shape = RoundedCornerShape(16.dp),
+                    ) { Text(if (custom) "✏️ ${app.play.limit}" else "✏️ __", style = big(20, if (custom) Color.White else Ink), maxLines = 1) }
                 }
                 Text(app.t("playRest"), style = big(16, Color(0xAA000000)))
             }

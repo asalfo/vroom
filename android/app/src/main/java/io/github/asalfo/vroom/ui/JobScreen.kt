@@ -236,21 +236,27 @@ private fun JobRound(onReplay: () -> Unit) {
     }
 }
 
-/** A big button that works while it is held down. */
 @Composable
-private fun Hold(game: JobGame, m: Move, next: Move?) {
+private fun Hold(game: JobGame, m: Move, next: Move?) = HoldButton(m.label, m == next) { down ->
+    if (m.dx != 0) { if (down) game.heldX = m.dx else if (game.heldX == m.dx) game.heldX = 0 }
+    else if (down) game.heldH = m.dh else if (game.heldH == m.dh) game.heldH = 0
+}
+
+/** A big button that works while it is held down; it glows when it is the one to press. */
+@Composable
+fun HoldButton(label: String, glow: Boolean, onHold: (Boolean) -> Unit) {
     var down by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(24.dp)
     Box(
         Modifier.size(78.dp).padding(2.dp)
-            .background(if (m == next) Color(0xFFFFE066) else Color.White, shape)
-            .border(if (down || m == next) 5.dp else 3.dp, if (down || m == next) Orange else Shadow, shape)
-            .pointerInput(m) {
+            .background(if (glow) Color(0xFFFFE066) else Color.White, shape)
+            .border(if (down || glow) 5.dp else 3.dp, if (down || glow) Orange else Shadow, shape)
+            .pointerInput(Unit) {
                 awaitEachGesture {
                     val d = awaitFirstDown()
                     d.consume()
                     down = true
-                    if (m.dx != 0) game.heldX = m.dx else game.heldH = m.dh
+                    onHold(true)
                     try {
                         while (true) {
                             val c = awaitPointerEvent().changes.firstOrNull { it.id == d.id } ?: break
@@ -259,12 +265,12 @@ private fun Hold(game: JobGame, m: Move, next: Move?) {
                         }
                     } finally {
                         down = false
-                        if (m.dx != 0) { if (game.heldX == m.dx) game.heldX = 0 } else if (game.heldH == m.dh) game.heldH = 0
+                        onHold(false)
                     }
                 }
             },
         contentAlignment = Alignment.Center,
-    ) { Text(m.label, style = big(32)) }
+    ) { Text(label, style = big(32)) }
 }
 
 /** The warehouse. Dragging a finger on it also works: sideways drives, up and down moves the forks. */
@@ -343,7 +349,7 @@ private fun DrawScope.block(x: Float, y: Float, w: Float, h: Float, color: Color
 }
 
 @Composable
-private fun JobWin(v: Vehicle, onReplay: () -> Unit) {
+fun JobWin(v: Vehicle, onReplay: () -> Unit) {
     val app = LocalApp.current
     Box(
         Modifier.fillMaxSize().background(Color(0x55000000)).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } },
@@ -359,6 +365,7 @@ private fun JobWin(v: Vehicle, onReplay: () -> Unit) {
                 Text(app.t("jobDone").substringBefore("!") + "!", style = big(32), textAlign = TextAlign.Center)
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     Chunky(onReplay, Modifier.size(90.dp, 80.dp)) { Text("🔁", style = big(38)) }
+                    Chunky({ app.go(Screen.JobPick) }, Modifier.size(90.dp, 80.dp)) { Text("📦", style = big(38)) }
                     Chunky({ app.go(Screen.Home) }, Modifier.size(90.dp, 80.dp)) { Text("🏠", style = big(38)) }
                 }
             }
