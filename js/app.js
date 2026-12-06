@@ -30,7 +30,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const vName = (v, lang = S.lang) => v.name[lang];
 const pName = (p, lang = S.lang) => PARTS[p][lang];
 // greet and congratulate the child by name when one is set in the settings
-const named = (key) => (S.name.trim() ? t(key + 'Name').replace('{name}', S.name.trim()) : t(key));
+const named = (key, lang = S.lang) => (S.name.trim() ? t(key + 'Name', lang).replace('{name}', S.name.trim()) : t(key, lang));
 const hello = () => named('hello');
 const bravo = () => named('bravo');
 const whereText = (name, plural, lang = S.lang) => t(plural ? 'wherePl' : 'where', lang).replace('{n}', name);
@@ -42,25 +42,59 @@ if ('speechSynthesis' in window) {
   load();
   speechSynthesis.onvoiceschanged = load;
 }
-let sayTimer = null, sayWaiting = [];
+// the family's recording of this exact text, if there is one (Settings → Your voices)
+const PHRASES = { hello: '👋', bravo: '👏', again: '💪' };
+const phrase = (k, lang = S.lang) => (k === 'again' ? t(k, lang) : named(k, lang));
+function clipFor(text, lang) {
+  const v = VEHICLES.find((x) => cap(vName(x, lang)) === text);
+  const k = v ? v.id : Object.keys(PHRASES).filter((p) => phrase(p, lang) === text).map((p) => 'say-' + p)[0];
+  return k && Voices.get(`${lang}.${k}`);
+}
+// a new phrase cuts the current one; queued phrases wait their turn, in order
+let talk = null, talkStart = null; // talk: what is being said now, and what waits
+function hush() {
+  clearTimeout(talkStart);
+  talkStart = null;
+  if (!talk) return;
+  clearTimeout(talk.guard);
+  talk.stopClip?.();
+  window.speechSynthesis?.cancel();
+  talk = null;
+}
 function say(text, lang = S.lang, queue = false) {
-  if (!('speechSynthesis' in window)) return;
-  const code = LANGS.find((l) => l.id === lang).code;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = code;
-  u.voice =
-    voices.find((v) => v.lang.replace('_', '-') === code) ||
-    voices.find((v) => v.lang.toLowerCase().startsWith(lang)) || null;
-  u.rate = 0.85;
-  u.pitch = 1.15;
-  // a new phrase cuts the current one; queued phrases wait their turn, in order
-  if (!queue) {
-    speechSynthesis.cancel();
-    clearTimeout(sayTimer);
-    sayWaiting = [u];
-    sayTimer = setTimeout(() => { sayTimer = null; sayWaiting.forEach((w) => speechSynthesis.speak(w)); sayWaiting = []; }, 60);
-  } else if (sayTimer) sayWaiting.push(u);
-  else speechSynthesis.speak(u);
+  if (queue && talk) { talk.list.push([text, lang]); return; }
+  hush();
+  talk = { list: [[text, lang]] };
+  talkStart = setTimeout(() => { talkStart = null; sayNext(talk); }, 60);
+}
+function sayNext(me) {
+  if (talk !== me) return;
+  clearTimeout(me.guard);
+  me.stopClip = null;
+  if (!me.list.length) { talk = null; return; }
+  const [text, lang] = me.list.shift();
+  let over = false;
+  const done = () => { if (!over) { over = true; sayNext(me); } };
+  const speak = () => {
+    if (over || talk !== me) return;
+    if (!('speechSynthesis' in window)) return done();
+    const code = LANGS.find((l) => l.id === lang).code;
+    const u = (me.u = new SpeechSynthesisUtterance(text)); // kept, or Chrome may forget to say it ended
+    u.lang = code;
+    u.voice =
+      voices.find((v) => v.lang.replace('_', '-') === code) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(lang)) || null;
+    u.rate = 0.85;
+    u.pitch = 1.15;
+    u.onend = u.onerror = done;
+    speechSynthesis.speak(u);
+  };
+  me.guard = setTimeout(done, 4000 + text.length * 150); // in case the browser never says it has finished
+  const clip = clipFor(text, lang);
+  if (!clip) return speak();
+  clearTimeout(me.guard);
+  me.guard = setTimeout(done, 12000);
+  Voices.decoded(clip).then((a) => { if (!over && talk === me) me.stopClip = Sound.clip(a, done); }).catch(speak);
 }
 
 // ---------- small UI helpers ----------
@@ -149,7 +183,7 @@ function confetti(n = 40) {
     setTimeout(() => c.remove(), 2600);
   }
 }
-const go = (fn, ...args) => { speechSynthesis?.cancel?.(); window.scrollTo(0, 0); fn(...args); };
+const go = (fn, ...args) => { if (!talkStart) hush(); Voices.cancel(); window.scrollTo(0, 0); fn(...args); };
 
 // ======================================================================
 // HOME
@@ -492,7 +526,9 @@ function settings() {
       <span class="real-txt">✨ ${t('realistic')}</span>
       <input type="checkbox" class="switch" data-real>
     </label>
+    ${Voices.supported ? `<button class="btn panel voices-go" data-voices><span>🎙️</span><b>${t('voices')}</b><span>▶</span></button>` : ''}
     <button class="btn ok" data-ok>✔</button>`;
+  app.querySelector('[data-voices]')?.addEventListener('click', () => go(voicesScreen));
   const input = app.querySelector('#kid');
   input.value = S.name;
   input.oninput = () => { S.name = input.value; save(); };
@@ -1453,6 +1489,66 @@ function workshop() {
   start();
 }
 
+// ======================================================================
+// YOUR VOICES — the grown-ups record the names; the child hears mum, dad or the grandparents
+// ======================================================================
+function voicesScreen(lang = S.lang) {
+  const rows = [
+    ...Object.entries(PHRASES).map(([k, icon]) => ({ id: 'say-' + k, pic: `<i>${icon}</i>`, text: phrase(k, lang) })),
+    ...VEHICLES.map((v) => ({ id: v.id, pic: svgOf(v), text: cap(vName(v, lang)) })),
+  ];
+  const key = (id) => `${lang}.${id}`;
+  app.className = 'screen voices';
+  app.innerHTML = `${topbar(true, `<b class="title">🎙️ ${t('voices')}</b>`)}
+    <div class="langs">${LANGS.map((l) => `<button class="flag ${l.id === lang ? 'on' : ''}" data-lang="${l.id}">${l.flag}</button>`).join('')}<b class="vcount"></b></div>
+    <p class="vhint">${t('voicesHint')}</p>
+    <div class="vrows">${rows.map((r) => `<div class="vrow" data-row="${r.id}"><span class="vpic">${r.pic}</span><b></b><span class="vbtns"></span></div>`).join('')}</div>`;
+  bindBack(() => go(settings));
+  app.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => go(voicesScreen, b.dataset.lang)));
+  const hint = app.querySelector('.vhint');
+  const note = (k) => { hint.textContent = t(k); hint.classList.toggle('bad', k !== 'voicesHint'); };
+  const here = () => app.contains(hint);
+
+  const play = (text) => say(text, lang);
+  function draw(r, live = false) {
+    const row = app.querySelector(`[data-row="${r.id}"]`), box = row.querySelector('.vbtns');
+    row.querySelector('b').textContent = r.text;
+    row.classList.toggle('live', live);
+    const have = Voices.has(key(r.id));
+    box.innerHTML = live ? '<button class="btn rec" data-v="stop" aria-label="stop">⏹️</button>'
+      : have ? '<button class="btn" data-v="play" aria-label="play">▶️</button><button class="btn" data-v="del" aria-label="delete">🗑️</button>'
+      : '<button class="btn" data-v="rec" aria-label="record">🎙️</button>';
+    box.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => acts[b.dataset.v](r, b)));
+    app.querySelector('.vcount').textContent = `${rows.filter((x) => Voices.has(key(x.id))).length} / ${rows.length}`;
+  }
+  const acts = {
+    async rec(r) {
+      if (Voices.busy) return; // one at a time
+      hush(); note('voicesHint');
+      const result = await Voices.record(key(r.id), () => here() && draw(r, true));
+      if (!here()) return;
+      draw(r);
+      if (result === 'ok') play(r.text);
+      else if (result !== 'cancelled') note(result === 'denied' ? 'micDenied' : 'micQuiet');
+    },
+    stop: () => Voices.stop(),
+    play: (r) => { if (!Voices.busy) play(r.text); },
+    // touch twice, so that small fingers do not delete a voice
+    async del(r, b) {
+      if (!b.classList.contains('sure')) {
+        b.classList.add('sure'); b.textContent = '🗑️?';
+        setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = '🗑️'; } }, 2500);
+        return;
+      }
+      hush();
+      await Voices.remove(key(r.id)).catch(console.warn);
+      if (here()) draw(r);
+    },
+  };
+  rows.forEach((r) => draw(r));
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) Voices.cancel(); });
+
 // ---------- start ----------
 // re-layout the puzzle when the phone is rotated
 let resizeTimer;
@@ -1467,4 +1563,4 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 home();
 // greet the child (browsers that block speech before the first tap stay quiet; tapping the logo says it again)
-setTimeout(() => say(hello()), 600);
+setTimeout(() => Voices.ready.then(() => say(hello())), 600);

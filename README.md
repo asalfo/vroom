@@ -8,6 +8,7 @@ Everything is spoken aloud, so the child does not need to read.
 - **🧩 Puzle:** rebuild a vehicle. Three levels: ⭐ Fácil (4 pieces, colour guide picture), ⭐⭐ Medio (6 pieces, faint grey guide), ⭐⭐⭐ Difícil (12 pieces, no guide).
 - **❓ ¿Dónde está?:** "¿Dónde está la grúa?" Pick the right one out of 3.
 - **👆 Las partes:** "¿Dónde está el gancho?" Tap the right part.
+- **🎙️ Vuestras voces** (in ⚙️): grown-ups record the names; the child hears them instead of the phone's voice. Recordings stay on the device.
 
 Stars are saved on the device. The voice comes from the phone's own text-to-speech
 (Android: Settings → Text-to-speech; install the Spanish/French/English voices if a language sounds wrong).

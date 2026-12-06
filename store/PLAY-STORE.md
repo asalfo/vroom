@@ -73,6 +73,7 @@ Default language: **Spanish (es-ES)**. Add French (fr-FR) and English (en-GB) as
 - **App access:** All functionality available without special access.
 - **Target audience:** Ages 5 and under (you may also tick 6–8). This puts the app under the **Families policy**.
 - **Content rating questionnaire:** no violence, no fear, no sexual content, no gambling, no user interaction, no sharing of location, no purchases → expect *PEGI 3 / Everyone*.
-- **Data safety:** *No data collected* and *No data shared*. (Language, stars and level stay on the device and are never transmitted.)
+- **Data safety:** *No data collected* and *No data shared*. (Settings, stars, pictures and voice recordings stay on the device and are never transmitted.)
+- **Microphone permission (RECORD_AUDIO):** only for "Your voices" in Settings, where grown-ups record the vehicle names; asked for when they touch the record button.
 - **Government app / financial features / health:** No.
 - **News app:** No.

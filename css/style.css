@@ -135,6 +135,24 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 34px; height: 34px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px #0004; transition: left .2s; }
 .settings input.switch:checked, .switch:checked { background: #4bb543; }
 .switch:checked::after { left: 36px; }
+/* your voices */
+.settings .voices-go { flex-direction: row; align-items: center; justify-content: space-between; font-size: 24px; text-align: left; }
+.voices .langs { justify-content: center; align-items: center; }
+.vcount { font-size: 22px; margin-left: 8px; white-space: nowrap; }
+.vhint { text-align: center; font-size: 19px; font-weight: 700; margin: 4px auto; max-width: 560px; border-radius: 18px; padding: 8px 16px; }
+.vhint.bad { background: #c62828; color: #fff; }
+.vrows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; padding-bottom: 24px; }
+.vrow { background: #fff; border-radius: 22px; box-shadow: 0 5px 0 #0002; padding: 8px 12px; display: flex; align-items: center; gap: 12px; min-height: 84px; }
+.vrow.live { box-shadow: 0 0 0 5px #e53935; }
+.vrow > b { flex: 1; font-size: 19px; min-width: 0; }
+.vpic { flex: none; width: 76px; text-align: center; font-size: 42px; }
+.vpic svg { display: block; width: 100%; height: auto; }
+.vpic i { font-style: normal; }
+.vbtns { flex: none; display: flex; gap: 8px; }
+.vbtns .btn { width: 60px; height: 60px; font-size: 28px; background: #fff6dd; }
+.vbtns .sure { background: #e53935; font-size: 22px; color: #fff; }
+.vbtns .rec { background: #e53935; animation: rec 1s infinite alternate; }
+@keyframes rec { to { transform: scale(1.1); } }
 /* realistic vehicles: shaded shapes keep a thin, soft edge instead of the thick cartoon outline */
 .veh.real [fill^="url"] { stroke: rgba(30, 30, 30, .45); stroke-width: 2px; }
 .veh.real .vshadow { stroke: none; }

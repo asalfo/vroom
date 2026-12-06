@@ -39,6 +39,7 @@ import io.github.asalfo.vroom.ui.PuzzleScreen
 import io.github.asalfo.vroom.ui.QuizScreen
 import io.github.asalfo.vroom.ui.SettingsScreen
 import io.github.asalfo.vroom.ui.SkyBrush
+import io.github.asalfo.vroom.ui.VoicesScreen
 import io.github.asalfo.vroom.ui.WorkshopScreen
 import io.github.asalfo.vroom.ui.big
 
@@ -74,6 +75,7 @@ class MainActivity : ComponentActivity() {
                             Screen.Parts -> PartsScreen()
                             Screen.Workshop -> WorkshopScreen()
                             Screen.Settings -> SettingsScreen()
+                            Screen.Voices -> VoicesScreen()
                         }
                     }
                     ConfettiLayer()

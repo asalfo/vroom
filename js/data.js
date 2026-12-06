@@ -142,6 +142,11 @@ const TXT = {
   settings: { es: 'Ajustes', fr: 'Réglages', en: 'Settings' },
   playerName: { es: 'Nombre del niño', fr: "Prénom de l'enfant", en: "Child's name" },
   realistic: { es: 'Vehículos realistas', fr: 'Véhicules réalistes', en: 'Realistic vehicles' },
+  // the family records the names with their own voice
+  voices: { es: 'Vuestras voces', fr: 'Vos voix', en: 'Your voices' },
+  voicesHint: { es: 'Toca 🎙️, di el nombre y toca ⏹️.', fr: 'Touchez 🎙️, dites le nom et touchez ⏹️.', en: 'Touch 🎙️, say the name and touch ⏹️.' },
+  micDenied: { es: 'Para grabar, permite el micrófono en los ajustes.', fr: 'Pour enregistrer, autorisez le micro dans les réglages.', en: 'To record, allow the microphone in the settings.' },
+  micQuiet: { es: 'No se oye nada. Prueba otra vez.', fr: "On n'entend rien. Essayez encore.", en: 'Nothing was heard. Try again.' },
   // the child's own vehicles (mine: true)
   garage: { es: 'Mi garaje', fr: 'Mon garage', en: 'My garage' },
   // "Let's work": the forklift takes each box to the shelf of the same colour

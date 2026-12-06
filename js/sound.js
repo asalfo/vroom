@@ -277,5 +277,28 @@ const Sound = (() => {
     },
   };
 
-  return { names: Object.keys(sounds), play: (name) => { try { (sounds[name] || sounds.engine)(); } catch (e) { console.warn(e); } } };
+  // a recorded voice: find where the talking starts and ends, and how much louder it should be
+  async function decode(data) {
+    const buffer = await ac().decodeAudioData(data.slice(0));
+    const d = buffer.getChannelData(0), rate = buffer.sampleRate;
+    let peak = 0;
+    for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+    const floor = peak * 0.08;
+    let a = 0, b = d.length - 1;
+    while (a < b && Math.abs(d[a]) < floor) a++;
+    while (b > a && Math.abs(d[b]) < floor) b--;
+    const from = Math.max(0, a / rate - 0.08), to = Math.min(buffer.duration, b / rate + 0.2);
+    return { buffer, from, length: to - from, gain: peak ? Math.min(6, 0.9 / peak) : 1, quiet: peak < 0.005 || to - from < 0.3 };
+  }
+  // plays it; calls onEnd when finished; returns a function that stops it
+  function clip({ buffer, from, length, gain }, onEnd) {
+    const g = out(gain), s = ac().createBufferSource();
+    s.buffer = buffer;
+    s.connect(g);
+    s.onended = onEnd;
+    s.start(0, from, length);
+    return () => { s.onended = null; try { s.stop(); } catch { /* already over */ } };
+  }
+
+  return { decode, clip, names: Object.keys(sounds), play: (name) => { try { (sounds[name] || sounds.engine)(); } catch (e) { console.warn(e); } } };
 })();

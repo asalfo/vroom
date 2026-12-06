@@ -10,6 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.content.edit
 import io.github.asalfo.vroom.audio.Sounds
 import io.github.asalfo.vroom.audio.Speaker
+import io.github.asalfo.vroom.audio.Voices
 import io.github.asalfo.vroom.data.L10n
 import io.github.asalfo.vroom.data.Vehicle
 import io.github.asalfo.vroom.data.VroomData
@@ -35,6 +36,7 @@ sealed interface Screen {
     data object Parts : Screen
     data object Workshop : Screen
     data object Settings : Screen
+    data object Voices : Screen
 }
 
 /** Where the back arrow (and the phone's back gesture) goes from each screen. */
@@ -42,6 +44,7 @@ fun Screen.parent(): Screen = when (this) {
     is Screen.Detail -> if (garage) Screen.Garage else Screen.Explore
     is Screen.Puzzle -> Screen.PuzzlePick
     is Screen.Paint -> Screen.PaintPick
+    Screen.Voices -> Screen.Settings
     else -> Screen.Home
 }
 
@@ -63,7 +66,8 @@ class AppState(context: Context) {
     private val prefs = context.getSharedPreferences("vroom", Context.MODE_PRIVATE)
 
     val data = VroomData.load(context)
-    val speaker = Speaker(context)
+    val voices = Voices(context.applicationContext)
+    val speaker = Speaker(context, ::clipFor)
     val sounds = Sounds(context)
 
     var screen by mutableStateOf<Screen>(Screen.Home)
@@ -140,14 +144,29 @@ class AppState(context: Context) {
     fun vName(v: Vehicle, l: String = lang) = v.name[l] ?: v.id
     fun pName(part: String, l: String = lang) = data.parts[part]?.name?.get(l) ?: part
     /** "¡Hola, Mateo! ¿A qué jugamos?" — or without a name if none was entered. */
-    fun hello() = named("hello")
+    fun hello(l: String = lang) = named("hello", l)
 
     /** "¡Muy bien, Mateo!" */
-    fun bravo() = named("bravo")
+    fun bravo(l: String = lang) = named("bravo", l)
 
-    private fun named(key: String): String {
+    private fun named(key: String, l: String): String {
         val n = childName.trim()
-        return if (n.isEmpty()) t(key) else t(key + "Name").replace("{name}", n)
+        return if (n.isEmpty()) t(key, l) else t(key + "Name", l).replace("{name}", n)
+    }
+
+    /** The text of one of [PHRASES]. */
+    fun phrase(key: String, l: String) = when (key) {
+        "hello" -> hello(l)
+        "bravo" -> bravo(l)
+        else -> t(key, l)
+    }
+
+    /** The family's recording of this exact text, if there is one (Settings → Your voices). */
+    private fun clipFor(text: String, l: String): java.io.File? {
+        val id = data.vehicles.firstOrNull { cap(vName(it, l)) == text }?.id
+            ?: PHRASES.keys.firstOrNull { phrase(it, l) == text }?.let { "say-$it" }
+            ?: return null
+        return voices.file("$l.$id")
     }
 
     fun where(name: String, plural: Boolean, l: String = lang) = t(if (plural) "wherePl" else "where", l).replace("{n}", name)
@@ -201,6 +220,11 @@ class AppState(context: Context) {
 
     /** "My garage": the child's own vehicles, then the ones they coloured. */
     fun garage() = data.vehicles.filter { it.mine } + data.vehicles.filter { paintings[it.id]?.done == true }.mapNotNull { painted(it.id) }
+
+    companion object {
+        /** The phrases the family can record, besides the vehicles' names. */
+        val PHRASES = mapOf("hello" to "👋", "bravo" to "👏", "again" to "💪")
+    }
 }
 
 fun cap(s: String) = s.replaceFirstChar { it.uppercase() }

@@ -95,6 +95,13 @@ fun SettingsScreen() {
                 )
             }
 
+            Chunky({ app.go(Screen.Voices) }, Modifier.widthIn(max = 520.dp).fillMaxWidth(), shape = RoundedCornerShape(26.dp)) {
+                Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("🎙️ ${app.t("voices")}", style = big(24))
+                    Text("▶", style = big(24))
+                }
+            }
+
             if (app.speaker.missing.value.isNotEmpty()) {
                 // this phone lacks a voice for one of the languages: link to the download screen
                 Chunky(
