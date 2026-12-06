@@ -9,6 +9,7 @@ Everything is spoken aloud, so the child does not need to read.
 - **❓ ¿Dónde está?:** "¿Dónde está la grúa?" Pick the right one out of 3.
 - **👆 Las partes:** "¿Dónde está el gancho?" Tap the right part.
 - **🎙️ Vuestras voces** (in ⚙️): grown-ups record the names; the child hears them instead of the phone's voice. Recordings stay on the device.
+- **⏰ Tiempo de juego** (in ⚙️): after 15 minutes (or 10, 20, 30, or never) the vehicles sleep for half an hour; a grown-up can wake them with a sum.
 
 Stars are saved on the device. The voice comes from the phone's own text-to-speech
 (Android: Settings → Text-to-speech; install the Spanish/French/English voices if a language sounds wrong).

@@ -62,6 +62,10 @@ function hush() {
   talk = null;
 }
 function say(text, lang = S.lang, queue = false) {
+  if (Play.asleep) return; // shh
+  talkNow(text, lang, queue);
+}
+function talkNow(text, lang, queue = false) {
   if (queue && talk) { talk.list.push([text, lang]); return; }
   hush();
   talk = { list: [[text, lang]] };
@@ -95,6 +99,94 @@ function sayNext(me) {
   clearTimeout(me.guard);
   me.guard = setTimeout(done, 12000);
   Voices.decoded(clip).then((a) => { if (!over && talk === me) me.stopClip = Sound.clip(a, done); }).catch(speak);
+}
+
+// ---------- play time ----------
+// Only counts while a game is on screen (not in the settings). When it is over the vehicles sleep;
+// 30 minutes without playing, or a grown-up, wakes them up. Closing the page does not start it again.
+const Play = {
+  CHOICES: [0, 10, 15, 20, 30], // minutes; 0 = no limit
+  REST: 30 * 60e3,
+  limit: +(localStorage.getItem('vroom.limit') ?? 15),
+  used: +localStorage.getItem('vroom.used') || 0, // seconds
+  last: +localStorage.getItem('vroom.last') || 0, // when the child last played
+  asleep: false,
+  save() {
+    localStorage.setItem('vroom.limit', this.limit);
+    localStorage.setItem('vroom.used', this.used);
+    localStorage.setItem('vroom.last', this.last);
+  },
+  setLimit(min) { this.limit = min; this.used = 0; this.save(); },
+  more(min) { this.used = (this.limit - min) * 60; this.last = Date.now(); this.save(); this.wake(); },
+  check() { // rested enough? or is it time to sleep?
+    const now = Date.now();
+    if (this.last > now) this.last = now; // the clock was changed
+    if (now - this.last >= this.REST) this.used = 0;
+    const over = this.limit > 0 && this.used >= this.limit * 60;
+    if (over && !this.asleep) night();
+    else if (!over && this.asleep) this.wake();
+  },
+  tick() {
+    if (document.hidden) return;
+    this.check();
+    if (this.asleep || !this.limit || app.classList.contains('settings') || app.classList.contains('voices')) return;
+    this.used++;
+    this.last = Date.now();
+    this.save();
+    if (this.used === (this.limit - 1) * 60) say(t('sleepSoon'), S.lang, true);
+  },
+  wake() {
+    this.asleep = false;
+    hush();
+    document.querySelector('.night')?.remove();
+  },
+};
+if (!Play.CHOICES.includes(Play.limit)) Play.limit = 15;
+
+// the vehicles are asleep: moon, stars, and a padlock for the grown-ups
+function night() {
+  go(home);
+  hush();
+  Play.asleep = true;
+  Play.save();
+  document.querySelector('.gate')?.remove();
+  const el = document.createElement('div');
+  el.className = 'night';
+  el.innerHTML = `${[...Array(24)].map(() => `<i style="left:${Math.random() * 100}%;top:${Math.random() * 60}%;animation-delay:${Math.random() * 3}s">✦</i>`).join('')}
+    <span class="moon">🌙</span>
+    <div class="sleepers">${VEHICLES.filter((v) => v.mine).slice(0, 3).map((v, k) => `<div><em style="animation-delay:${k * 0.7}s">💤</em>${svgOf(v)}</div>`).join('')}</div>
+    <button class="btn lock" aria-label="${t('grownUps')}">🔒</button>
+    <div class="more hidden"><button class="btn" data-more="5">+5 min</button><button class="btn" data-more="15">+15 min</button></div>`;
+  document.body.appendChild(el);
+  const tell = () => talkNow(named('sleep'), S.lang);
+  el.querySelector('.sleepers').onclick = tell;
+  el.querySelector('.lock').onclick = () => gate(() => {
+    el.querySelector('.lock').classList.add('hidden');
+    el.querySelector('.more').classList.remove('hidden');
+  });
+  el.querySelectorAll('[data-more]').forEach((b) => (b.onclick = () => Play.more(+b.dataset.more)));
+  setTimeout(() => { if (Play.asleep && el.isConnected) tell(); }, 800);
+}
+
+// a sum that a small child cannot do
+function gate(onOk) {
+  const rnd = () => 4 + Math.floor(Math.random() * 6);
+  let a, b, typed;
+  const el = document.createElement('div');
+  el.className = 'gate';
+  el.innerHTML = `<div class="gbox"><b>🔒 ${t('grownUps')}</b><p></p><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '✖', 0, '⌫'].map((k) => `<button class="btn" data-k="${k}">${k}</button>`).join('')}</div></div>`;
+  document.body.appendChild(el);
+  const show = () => { el.querySelector('p').textContent = `${a} × ${b} = ${typed.padEnd(2, '_')}`; };
+  const ask = () => { a = rnd(); b = rnd(); typed = ''; show(); };
+  el.querySelectorAll('[data-k]').forEach((x) => (x.onclick = () => {
+    const k = x.dataset.k;
+    if (k === '✖') return el.remove();
+    typed = k === '⌫' ? typed.slice(0, -1) : typed + k;
+    show();
+    if (typed.length < 2) return;
+    if (+typed === a * b) { el.remove(); onOk(); } else { Sound.play('oops'); ask(); }
+  }));
+  ask();
 }
 
 // ---------- small UI helpers ----------
@@ -526,8 +618,17 @@ function settings() {
       <span class="real-txt">✨ ${t('realistic')}</span>
       <input type="checkbox" class="switch" data-real>
     </label>
+    <div class="panel">
+      <span class="ptitle">⏰ ${t('playTime')}</span>
+      <div class="mins">${Play.CHOICES.map((m) => `<button class="btn ${m === Play.limit ? 'on' : ''}" data-min="${m}">${m || '∞'}</button>`).join('')}<b>min</b></div>
+      <span class="prest">${t('playRest')}</span>
+    </div>
     ${Voices.supported ? `<button class="btn panel voices-go" data-voices><span>🎙️</span><b>${t('voices')}</b><span>▶</span></button>` : ''}
     <button class="btn ok" data-ok>✔</button>`;
+  app.querySelectorAll('[data-min]').forEach((b) => (b.onclick = () => gate(() => {
+    Play.setLimit(+b.dataset.min);
+    app.querySelectorAll('[data-min]').forEach((x) => x.classList.toggle('on', x === b));
+  })));
   app.querySelector('[data-voices]')?.addEventListener('click', () => go(voicesScreen));
   const input = app.querySelector('#kid');
   input.value = S.name;
@@ -1564,3 +1665,5 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 home();
 // greet the child (browsers that block speech before the first tap stay quiet; tapping the logo says it again)
 setTimeout(() => Voices.ready.then(() => say(hello())), 600);
+Play.check();
+setInterval(() => Play.tick(), 1000);

@@ -135,6 +135,31 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 34px; height: 34px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px #0004; transition: left .2s; }
 .settings input.switch:checked, .switch:checked { background: #4bb543; }
 .switch:checked::after { left: 36px; }
+/* play time */
+.settings .ptitle { font-size: 24px; }
+.settings .prest { font-size: 17px; opacity: .75; }
+.mins { display: flex; gap: 8px; align-items: center; }
+.mins .btn { flex: 1; height: 56px; font-size: 22px; font-weight: 900; border-radius: 16px; background: #f1f1f1; }
+.mins .btn.on { background: #ff8a00; color: #fff; }
+.night, .gate { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.night { background: linear-gradient(#0b1035, #26306b 70%, #3b3f7a); gap: min(4vh, 30px); overflow: hidden; animation: dusk 1.5s; }
+.night > i { position: absolute; color: #fff8d0; font-style: normal; font-size: 16px; animation: twinkle 2s infinite alternate; }
+.night .moon { font-size: min(26vh, 130px); line-height: 1; }
+.sleepers { display: flex; justify-content: center; gap: 4vw; width: 100%; padding: 0 12px; }
+.sleepers > div { position: relative; width: min(30vw, 34vh, 220px); }
+.sleepers svg { width: 100%; height: auto; filter: brightness(.75); }
+.sleepers em { position: absolute; top: -24px; right: 10%; font-size: 34px; font-style: normal; z-index: 1; animation: rec 1.6s infinite alternate; }
+.night .lock { width: 64px; height: 64px; font-size: 28px; background: #ffffff30; }
+.night .more { display: flex; gap: 14px; }
+.night .more.hidden, .night .lock.hidden { display: none; }
+.night .more .btn { padding: 16px 22px; font-size: 22px; font-weight: 900; }
+.gate { z-index: 1100; background: #000a; }
+.gbox { background: #fff; border-radius: 26px; padding: 16px 20px; text-align: center; font-size: 22px; max-height: 98vh; overflow: auto; }
+.gbox p { font-size: 34px; font-weight: 900; margin: 8px 0; white-space: pre; }
+.keys { display: grid; grid-template-columns: repeat(3, 76px); gap: 10px; padding-bottom: 8px; }
+.keys .btn { height: min(62px, 14vh); font-size: 28px; font-weight: 900; background: #f4f4f4; }
+@keyframes dusk { from { opacity: 0; } }
+@keyframes twinkle { to { opacity: .2; } }
 /* your voices */
 .settings .voices-go { flex-direction: row; align-items: center; justify-content: space-between; font-size: 24px; text-align: left; }
 .voices .langs { justify-content: center; align-items: center; }

@@ -22,14 +22,18 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.lifecycleScope
 import io.github.asalfo.vroom.ui.ConfettiLayer
 import io.github.asalfo.vroom.ui.DetailScreen
 import io.github.asalfo.vroom.ui.ExploreScreen
 import io.github.asalfo.vroom.ui.CountScreen
 import io.github.asalfo.vroom.ui.GarageScreen
+import io.github.asalfo.vroom.ui.GateScreen
 import io.github.asalfo.vroom.ui.HomeScreen
 import io.github.asalfo.vroom.ui.JobScreen
 import io.github.asalfo.vroom.ui.ListenScreen
+import io.github.asalfo.vroom.ui.NightScreen
 import io.github.asalfo.vroom.ui.PaintPickScreen
 import io.github.asalfo.vroom.ui.PaintScreen
 import io.github.asalfo.vroom.ui.PairsScreen
@@ -42,6 +46,8 @@ import io.github.asalfo.vroom.ui.SkyBrush
 import io.github.asalfo.vroom.ui.VoicesScreen
 import io.github.asalfo.vroom.ui.WorkshopScreen
 import io.github.asalfo.vroom.ui.big
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -79,6 +85,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     ConfettiLayer()
+                    if (app.play.asleep) NightScreen()
+                    app.gate?.let { GateScreen(it) }
+                    LifecycleResumeEffect(Unit) {
+                        val clock = lifecycleScope.launch { while (true) { app.second(); delay(1000) } }
+                        onPauseOrDispose { clock.cancel() }
+                    }
                 }
             }
         }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.asalfo.vroom.LocalApp
+import io.github.asalfo.vroom.PlayTime
 import io.github.asalfo.vroom.Screen
 
 /** Settings for the grown-ups: the child's name (used to greet and congratulate him) and realistic vehicles. */
@@ -93,6 +95,26 @@ fun SettingsScreen() {
                     onCheckedChange = app::updateRealistic,
                     colors = SwitchDefaults.colors(checkedTrackColor = Green),
                 )
+            }
+
+            // play time: minutes until the vehicles go to sleep (a grown-up's sum first)
+            Column(
+                Modifier.widthIn(max = 520.dp).fillMaxWidth()
+                    .background(Color.White, RoundedCornerShape(26.dp)).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("⏰ ${app.t("playTime")}", style = big(24))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (m in PlayTime.CHOICES) {
+                        val on = m == app.play.limit
+                        Chunky(
+                            { focus.clearFocus(); app.gate = { app.play.updateLimit(m) } }, Modifier.weight(1f).height(60.dp),
+                            color = if (on) Orange else Color(0xFFF1F1F1), shape = RoundedCornerShape(16.dp),
+                        ) { Text(if (m == 0) "∞" else "$m", style = big(22, if (on) Color.White else Ink)) }
+                    }
+                    Text("min", style = big(20))
+                }
+                Text(app.t("playRest"), style = big(16, Color(0xAA000000)))
             }
 
             Chunky({ app.go(Screen.Voices) }, Modifier.widthIn(max = 520.dp).fillMaxWidth(), shape = RoundedCornerShape(26.dp)) {

@@ -66,6 +66,7 @@ class AppState(context: Context) {
     private val prefs = context.getSharedPreferences("vroom", Context.MODE_PRIVATE)
 
     val data = VroomData.load(context)
+    val play = PlayTime(prefs)
     val voices = Voices(context.applicationContext)
     val speaker = Speaker(context, ::clipFor)
     val sounds = Sounds(context)
@@ -91,6 +92,9 @@ class AppState(context: Context) {
     /** Bumped every time a star is won (the star counter jumps) and confetti should fall. */
     var starBump by mutableIntStateOf(0)
         private set
+    /** What to do once a grown-up has solved the sum; null = no sum on screen. */
+    var gate by mutableStateOf<(() -> Unit)?>(null)
+
     /** Said "hello" since the app was opened? (greet the child once per launch) */
     var greeted = false
 
@@ -102,6 +106,18 @@ class AppState(context: Context) {
     fun go(to: Screen) {
         speaker.stop()
         screen = to
+    }
+
+    /** Called every second while the app is on screen. */
+    fun second() {
+        val slept = play.asleep
+        play.check()
+        if (play.asleep) {
+            if (!slept) { gate = null; go(Screen.Home) }
+            return
+        }
+        if (slept) speaker.stop()
+        if (screen != Screen.Settings && screen != Screen.Voices && play.tick()) say(t("sleepSoon"), queue = true)
     }
 
     fun back() = go(screen.parent())
@@ -170,7 +186,12 @@ class AppState(context: Context) {
     }
 
     fun where(name: String, plural: Boolean, l: String = lang) = t(if (plural) "wherePl" else "where", l).replace("{n}", name)
-    fun say(text: String, l: String = lang, queue: Boolean = false) = speaker.say(text, l, queue)
+    fun say(text: String, l: String = lang, queue: Boolean = false) {
+        if (!play.asleep) speaker.say(text, l, queue)
+    }
+
+    /** "The vehicles go to sleep": the only thing said while they sleep. */
+    fun sayGoodNight() = speaker.say(named("sleep", lang), lang)
 
     /** Vehicles in the chosen category (all of them for "all"). */
     fun inCat() = data.vehicles.filter { cat == "all" || it.cat == cat }

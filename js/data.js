@@ -142,6 +142,13 @@ const TXT = {
   settings: { es: 'Ajustes', fr: 'Réglages', en: 'Settings' },
   playerName: { es: 'Nombre del niño', fr: "Prénom de l'enfant", en: "Child's name" },
   realistic: { es: 'Vehículos realistas', fr: 'Véhicules réalistes', en: 'Realistic vehicles' },
+  // play time: when it is over, the vehicles sleep for a while
+  playTime: { es: 'Tiempo de juego', fr: 'Temps de jeu', en: 'Play time' },
+  playRest: { es: 'Después, los vehículos duermen 30 minutos.', fr: 'Ensuite, les véhicules dorment 30 minutes.', en: 'Then the vehicles sleep for 30 minutes.' },
+  sleepSoon: { es: 'Los vehículos tienen sueño. ¡Dentro de un minuto se van a dormir!', fr: 'Les véhicules ont sommeil. Dans une minute, ils vont dormir !', en: 'The vehicles are sleepy. In one minute they go to sleep!' },
+  sleep: { es: 'Los vehículos están cansados y se van a dormir. ¡Hasta luego!', fr: 'Les véhicules sont fatigués et vont dormir. À bientôt !', en: 'The vehicles are tired and go to sleep. See you soon!' },
+  sleepName: { es: 'Los vehículos están cansados y se van a dormir. ¡Hasta luego, {name}!', fr: 'Les véhicules sont fatigués et vont dormir. À bientôt, {name} !', en: 'The vehicles are tired and go to sleep. See you soon, {name}!' },
+  grownUps: { es: 'Para los mayores', fr: 'Pour les grands', en: 'For grown-ups' },
   // the family records the names with their own voice
   voices: { es: 'Vuestras voces', fr: 'Vos voix', en: 'Your voices' },
   voicesHint: { es: 'Toca 🎙️, di el nombre y toca ⏹️.', fr: 'Touchez 🎙️, dites le nom et touchez ⏹️.', en: 'Touch 🎙️, say the name and touch ⏹️.' },
