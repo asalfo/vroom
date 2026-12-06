@@ -171,13 +171,14 @@ function home() {
       <button class="game g8" data-go="listen"><span>👂</span><b>${t('listen')}</b></button>
       <button class="game g9" data-go="paint"><span>🎨</span><b>${t('paint')}</b></button>
       <button class="game g10" data-go="count"><span>🔢</span><b>${t('count')}</b></button>
+      <button class="game g11" data-go="pairs"><span>🃏</span><b>${t('pairs')}</b></button>
     </nav>`;
   bindBack(() => go(settings));
   app.querySelector('.logo').onclick = () => say(hello());
   app.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => {
     S.lang = b.dataset.lang; save(); home(); say(hello());
   }));
-  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job, listen, paint: paintPick, count };
+  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job, listen, paint: paintPick, count, pairs };
   app.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => {
     say(b.querySelector('b').textContent);
     go(screens[b.dataset.go]);
@@ -279,11 +280,11 @@ function detail(id, from = explore) {
 // ======================================================================
 // PUZZLE
 // ======================================================================
-// puzzle difficulty: grid size, how visible the guide picture is, how close a piece must be to snap
+// difficulty: pairs in the memory game; for the puzzle, grid size, how visible the guide picture is, how close a piece must be to snap
 const LEVELS = {
-  easy: { cols: 2, rows: 2, stars: '⭐', ghost: 'color', snap: 0.45, name: TXT.easy },
-  medium: { cols: 3, rows: 2, stars: '⭐⭐', ghost: 'grey', snap: 0.35, name: TXT.medium },
-  hard: { cols: 4, rows: 3, stars: '⭐⭐⭐', ghost: 'none', snap: 0.3, name: TXT.hard },
+  easy: { pairs: 2, cols: 2, rows: 2, stars: '⭐', ghost: 'color', snap: 0.45, name: TXT.easy },
+  medium: { pairs: 3, cols: 3, rows: 2, stars: '⭐⭐', ghost: 'grey', snap: 0.35, name: TXT.medium },
+  hard: { pairs: 4, cols: 4, rows: 3, stars: '⭐⭐⭐', ghost: 'none', snap: 0.3, name: TXT.hard },
 };
 if (!LEVELS[S.level]) S.level = 'easy';
 function levelButtons() {
@@ -709,6 +710,50 @@ function count() {
     }
   }));
   say(q);
+}
+
+// ======================================================================
+// PAIRS — turn the cards over and find the two that are the same
+// ======================================================================
+function pairs(quiet) {
+  const n = LEVELS[S.level].pairs, chosen = [];
+  for (const v of shuffle(VEHICLES)) {
+    if (chosen.length < n && !LOOKALIKES.some((g) => g.includes(v.id) && chosen.some((c) => g.includes(c.id)))) chosen.push(v);
+  }
+  app.className = 'screen pairs';
+  app.innerHTML = `${topbar(true, levelButtons())}
+    <div class="deck" style="--n:${n}">${shuffle([...chosen, ...chosen]).map((v) =>
+      `<button class="flip" data-id="${v.id}"><span class="inner"><span class="back">⭐</span><span class="face">${svgOf(v)}</span></span></button>`).join('')}</div>`;
+  bindBack(() => go(home));
+  bindLevels(() => pairs(true));
+  const deck = app.querySelector('.deck');
+  let open = [], found = 0, timer; // open: the one or two cards turned over and not yet matched
+  const hide = () => { clearTimeout(timer); open.forEach((c) => c.classList.remove('up')); open = []; };
+  deck.querySelectorAll('.flip').forEach((c) => (c.onclick = () => {
+    if (c.classList.contains('up')) return;
+    if (open.length === 2) hide(); // no need to wait for the wrong pair to turn back
+    c.classList.add('up');
+    open.push(c);
+    const v = byId(c.dataset.id);
+    Sound.play('pop'); say(cap(vName(v)));
+    if (open.length < 2) return;
+    if (open[0].dataset.id !== open[1].dataset.id) { timer = setTimeout(hide, 1800); return; }
+    open.forEach((x) => x.classList.add('match'));
+    open = [];
+    if (++found < n) { say(bravo(), S.lang, true); return; }
+    addStar();
+    setTimeout(() => {
+      if (!deck.isConnected) return;
+      Sound.play('win'); confetti(); say(bravo());
+      const o = document.createElement('div');
+      o.className = 'overlay';
+      o.innerHTML = `<div class="win"><div class="won">${chosen.map((x) => svgOf(x)).join('')}</div><b>${bravo()}</b><div class="row"><button class="btn act" data-a="again">🔁</button><button class="btn act" data-a="home">🏠</button></div></div>`;
+      app.append(o);
+      o.querySelector('[data-a=again]').onclick = () => go(pairs);
+      o.querySelector('[data-a=home]').onclick = () => go(home);
+    }, 1200);
+  }));
+  if (!quiet) say(t('pairsGo'));
 }
 
 // ======================================================================

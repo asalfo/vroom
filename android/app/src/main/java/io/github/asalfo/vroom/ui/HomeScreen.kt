@@ -91,8 +91,9 @@ fun HomeScreen() {
                 Triple("👂", "listen", ListenGold) to Screen.Listen,
                 Triple("🎨", "paint", PaintBlue) to Screen.PaintPick,
                 Triple("🔢", "count", CountGreen) to Screen.Count,
+                Triple("🃏", "pairs", PairsSlate) to Screen.Pairs,
             )
-            val rows = games.chunked(if (landscape) 5 else 3)
+            val rows = games.chunked(if (landscape) 6 else 3)
             Column(
                 Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

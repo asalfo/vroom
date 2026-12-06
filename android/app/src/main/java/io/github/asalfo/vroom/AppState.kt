@@ -25,6 +25,7 @@ sealed interface Screen {
     data object Listen : Screen
     data object PaintPick : Screen
     data object Count : Screen
+    data object Pairs : Screen
     data class Paint(val id: String) : Screen
     /** [garage]: opened from "My garage" (arrows and back stay there) rather than from Discover. */
     data class Detail(val id: String, val garage: Boolean = false) : Screen
@@ -44,10 +45,10 @@ fun Screen.parent(): Screen = when (this) {
     else -> Screen.Home
 }
 
-enum class Level(val key: String, val cols: Int, val rows: Int, val stars: String, val ghost: Ghost, val snap: Float) {
-    EASY("easy", 2, 2, "⭐", Ghost.COLOR, 0.45f),
-    MEDIUM("medium", 3, 2, "⭐⭐", Ghost.GREY, 0.35f),
-    HARD("hard", 4, 3, "⭐⭐⭐", Ghost.NONE, 0.3f),
+enum class Level(val key: String, val cols: Int, val rows: Int, val stars: String, val ghost: Ghost, val snap: Float, val pairs: Int) {
+    EASY("easy", 2, 2, "⭐", Ghost.COLOR, 0.45f, 2),
+    MEDIUM("medium", 3, 2, "⭐⭐", Ghost.GREY, 0.35f, 3),
+    HARD("hard", 4, 3, "⭐⭐⭐", Ghost.NONE, 0.3f, 4),
 }
 enum class Ghost { COLOR, GREY, NONE }
 

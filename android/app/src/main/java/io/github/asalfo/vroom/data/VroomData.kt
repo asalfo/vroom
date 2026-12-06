@@ -77,6 +77,8 @@ class VroomData(
     val paints: List<Paint>,
     /** The names of the numbers, from 1. */
     val numbers: List<L10n>,
+    /** Groups of vehicles that look alike (for the pairs game). */
+    val lookalikes: List<List<String>>,
     val vehicles: List<Vehicle>,
 ) {
     fun vehicle(id: String) = vehicles.first { it.id == id }
@@ -107,7 +109,10 @@ class VroomData(
             }
             val families = json.getJSONObject("soundFamilies").let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
             val paints = json.getJSONArray("paints").objects().map { Paint(it.getString("hex"), l10n(it.getJSONObject("name"))) }
-            return VroomData(texts, categories, parts, families, paints, json.getJSONArray("numbers").objects().map(::l10n), vehicles)
+            return VroomData(texts, categories, parts, families, paints, json.getJSONArray("numbers").objects().map(::l10n),
+                json.getJSONArray("lookalikes").let { a -> List(a.length()) { i -> a.getJSONArray(i).let { g -> List(g.length()) { g.getString(it) } } } },
+                vehicles,
+            )
         }
 
         private fun l10n(o: JSONObject): L10n = listOf("es", "fr", "en").associateWith { o.optString(it) }

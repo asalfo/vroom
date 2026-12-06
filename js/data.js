@@ -112,6 +112,13 @@ const NUMBERS = [
   { es: 'diez', fr: 'dix', en: 'ten' },
 ];
 
+// ---------- vehicles that look alike ----------
+// The pairs game never uses two of the same group at once.
+const LOOKALIKES = [
+  ['tractor', 'oldtractor'], ['forklift', 'forkliftk5'], ['monstertruck', 'colormonster'], ['garbage', 'recycling'],
+  ['excavator', 'backhoe'], ['car', 'taxi', 'police'], ['moto', 'scooter', 'quad'], ['snowplow', 'towtruck'], ['tram', 'bus'],
+];
+
 // ---------- interface texts (shared by the website and the Android app) ----------
 const TXT = {
   discover: { es: 'Descubrir', fr: 'Découvrir', en: 'Discover' },
@@ -155,6 +162,9 @@ const TXT = {
   howMany: { es: '¿Cuántos vehículos hay?', fr: 'Combien de véhicules y a-t-il ?', en: 'How many vehicles are there?' },
   howManyWheels: { es: '¿Cuántas ruedas ves?', fr: 'Combien de roues vois-tu ?', en: 'How many wheels can you see?' },
   countAgain: { es: '¡Cuenta otra vez, tocando con el dedo!', fr: 'Compte encore, en touchant avec le doigt !', en: 'Count again, touching with your finger!' },
+  // pairs (memory game)
+  pairs: { es: 'Parejas', fr: 'Les paires', en: 'Pairs' },
+  pairsGo: { es: '¡Busca las parejas!', fr: 'Trouve les paires !', en: 'Find the pairs!' },
   // workshop game
   workshop: { es: 'El taller', fr: "L'atelier", en: 'The workshop' },
   arrives: { es: '¡Hola! Aquí llega {n}.', fr: 'Bonjour ! Voici {n}.', en: 'Hello! Here comes the {n}.' },
