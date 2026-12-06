@@ -1,9 +1,11 @@
 package io.github.asalfo.vroom.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,8 +18,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.asalfo.vroom.LocalApp
 import io.github.asalfo.vroom.Screen
 
-/** Settings for the grown-ups: the child's name (used to greet and congratulate him). */
+/** Settings for the grown-ups: the child's name (used to greet and congratulate him) and realistic vehicles. */
 @Composable
 fun SettingsScreen() {
     val app = LocalApp.current
@@ -70,6 +75,24 @@ fun SettingsScreen() {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                     Chunky({ app.say(app.hello()) }, Modifier.size(76.dp)) { Text("🔊", style = big(34)) }
                 }
+            }
+
+            // realistic vehicles: a switch with a small picture that shows the difference at once
+            Row(
+                Modifier.widthIn(max = 520.dp).fillMaxWidth()
+                    .background(Color.White, RoundedCornerShape(26.dp))
+                    .clickable { app.updateRealistic(!app.realistic) }.padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                val sample = remember { app.data.vehicles.firstOrNull { it.id == "car" } ?: app.data.vehicles.first() }
+                VehiclePicture(sample, Modifier.size(110.dp, 82.dp))
+                Text("✨ ${app.t("realistic")}", style = big(24), modifier = Modifier.weight(1f))
+                Switch(
+                    checked = app.realistic,
+                    onCheckedChange = app::updateRealistic,
+                    colors = SwitchDefaults.colors(checkedTrackColor = Green),
+                )
             }
 
             if (app.speaker.missing.value.isNotEmpty()) {

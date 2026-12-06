@@ -65,6 +65,7 @@ const TXT = {
   bravoName: { es: '¡Muy bien, {name}!', fr: 'Bravo {name} !', en: 'Great job, {name}!' },
   settings: { es: 'Ajustes', fr: 'Réglages', en: 'Settings' },
   playerName: { es: 'Nombre del niño', fr: "Prénom de l'enfant", en: "Child's name" },
+  realistic: { es: 'Vehículos realistas', fr: 'Véhicules réalistes', en: 'Realistic vehicles' },
   // workshop game
   workshop: { es: 'El taller', fr: 'Le garage', en: 'The garage' },
   arrives: { es: '¡Hola! Aquí llega {n}.', fr: 'Bonjour ! Voici {n}.', en: 'Hello! Here comes the {n}.' },

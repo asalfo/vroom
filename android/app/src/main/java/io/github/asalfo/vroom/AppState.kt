@@ -12,6 +12,7 @@ import io.github.asalfo.vroom.audio.Speaker
 import io.github.asalfo.vroom.data.L10n
 import io.github.asalfo.vroom.data.Vehicle
 import io.github.asalfo.vroom.data.VroomData
+import io.github.asalfo.vroom.draw.VehicleArt
 
 /** The screens of the game. */
 sealed interface Screen {
@@ -65,6 +66,10 @@ class AppState(context: Context) {
     var childName by mutableStateOf(prefs.getString("name", "") ?: "")
         private set
 
+    /** Settings: vehicles drawn with volume and shine (Android only). */
+    var realistic by mutableStateOf(prefs.getBoolean("realistic", false).also { VehicleArt.realistic = it })
+        private set
+
     /** Bumped every time a star is won (the star counter jumps) and confetti should fall. */
     var starBump by mutableIntStateOf(0)
         private set
@@ -91,6 +96,12 @@ class AppState(context: Context) {
     fun updateChildName(name: String) {
         childName = name.take(30)
         prefs.edit { putString("name", childName.trim()) }
+    }
+
+    fun updateRealistic(on: Boolean) {
+        realistic = on
+        VehicleArt.realistic = on
+        prefs.edit { putBoolean("realistic", on) }
     }
 
     fun chooseLevel(l: Level) {

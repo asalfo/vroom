@@ -4,11 +4,15 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Region
 import android.graphics.Typeface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -24,6 +28,9 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import io.github.asalfo.vroom.data.Shape
 import kotlin.math.min
 
@@ -56,7 +63,21 @@ class VehicleArt(shapes: List<Shape>) {
         val part: String?,
         val text: Shape?,           // text shapes are drawn with the platform canvas
         val rot: List<FloatArray>,
-    )
+        val round: Boolean,         // circle or ellipse (wheels, lights)
+    ) {
+        val box: Rect by lazy { path.getBounds() }
+        /** Realistic mode: shaded fill, and the glossy reflection drawn on top (cached). */
+        var shade: Brush? = null
+        var gloss: Brush? = null
+        val glass: Boolean by lazy { fill != null && isGlass(fill) }
+        val streak: Path by lazy {
+            val b = box
+            Path().apply {
+                moveTo(b.left + b.width * 0.18f, b.bottom); lineTo(b.left + b.width * 0.42f, b.bottom)
+                lineTo(b.left + b.width * 0.78f, b.top); lineTo(b.left + b.width * 0.54f, b.top); close()
+            }
+        }
+    }
 
     private val items: List<Item> = shapes.map { s ->
         val path = when (s.kind) {
@@ -84,6 +105,7 @@ class VehicleArt(shapes: List<Shape>) {
             part = s.part,
             text = if (s.kind == "t") s else null,
             rot = s.rot,
+            round = s.kind == "c" || s.kind == "e",
         )
     }
 
@@ -166,6 +188,7 @@ class VehicleArt(shapes: List<Shape>) {
         glowColor: Color = Color(0xFFFFD400),
         fx: (String) -> PartFx? = { null },
     ) = with(scope) {
+        if (realistic) drawShadow()
         if (glow.isNotEmpty()) {
             for (item in items) {
                 if (item.part !in glow) continue
@@ -191,8 +214,71 @@ class VehicleArt(shapes: List<Shape>) {
         }
         if (item.text != null) { drawText(item.text); return }
         val filter = if (grey) BROKEN else null
+        // scenery (sky, snow, ground) is not part of the vehicle: it stays flat
+        if (realistic && !(item.part == null && item.box.width > bounds.width * 0.8f)) { drawReal(item, filter); return }
         item.fill?.let { drawPath(item.path, it, colorFilter = filter) }
         item.stroke?.let { if (item.sw > 0) drawPath(item.path, it, style = Stroke(item.sw, join = StrokeJoin.Round, cap = StrokeCap.Round), colorFilter = filter) }
+    }
+
+    // ---------- realistic mode ----------
+
+    /** Soft shadow on the ground under the vehicle. */
+    private fun DrawScope.drawShadow() {
+        val w = bounds.width * 0.56f
+        val c = Offset(bounds.center.x, bounds.bottom - 2f)
+        withTransform({ scale(1f, 0.11f, c) }) {
+            drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.38f), Color.Black.copy(alpha = 0.18f), Color.Transparent), c, w), w, c)
+        }
+    }
+
+    /** Volume instead of flat colour: shading, shine, glass reflections and finer outlines. */
+    private fun DrawScope.drawReal(item: Item, filter: ColorFilter?) {
+        val fill = item.fill
+        val b = item.box
+        if (fill != null) {
+            val shade = item.shade ?: shadeFor(item, fill).also { item.shade = it }
+            drawPath(item.path, shade, colorFilter = filter)
+            if (b.width > 10f && b.height > 6f) {
+                clipPath(item.path) {
+                    if (item.glass) {
+                        drawPath(item.streak, Color.White.copy(alpha = 0.45f))
+                    } else if (!item.round) {
+                        val gloss = item.gloss ?: Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.08f), Color.Transparent),
+                            startY = b.top, endY = b.top + b.height * 0.5f,
+                        ).also { item.gloss = it }
+                        drawRect(gloss, Offset(b.left + 2f, b.top + 1.5f), Size(b.width - 4f, b.height * 0.5f))
+                    }
+                }
+            }
+        }
+        val stroke = item.stroke ?: return
+        if (item.sw <= 0f) return
+        // a filled shape keeps a thin, soft edge; lines drawn on their own stay as they are
+        val (color, width) = if (fill != null) lerp(stroke, fill, 0.35f).copy(alpha = 0.8f) to maxOf(item.sw * 0.55f, 1.2f) else stroke to item.sw
+        drawPath(item.path, color, style = Stroke(width, join = StrokeJoin.Round, cap = StrokeCap.Round), colorFilter = filter)
+    }
+
+    private fun shadeFor(item: Item, c: Color): Brush {
+        val b = item.box
+        return when {
+            item.glass -> Brush.linearGradient(
+                listOf(lerp(c, Color.White, 0.55f), c, lerp(c, Color(0xFF1B3A5C), 0.45f)),
+                start = b.topLeft, end = b.bottomRight,
+            )
+            item.round && c.luminance() < 0.12f -> Brush.radialGradient( // tyre: rubber with a lighter sidewall
+                0f to lerp(c, Color.White, 0.10f), 0.62f to c, 0.85f to lerp(c, Color.White, 0.16f), 1f to lerp(c, Color.Black, 0.5f),
+                center = b.center, radius = maxOf(b.width, b.height) / 2,
+            )
+            item.round -> Brush.radialGradient( // hubcap, light, button: a shiny dome lit from the top left
+                listOf(lerp(c, Color.White, 0.65f), c, lerp(c, Color.Black, 0.35f)),
+                center = Offset(b.left + b.width * 0.36f, b.top + b.height * 0.32f), radius = maxOf(b.width, b.height) * 0.75f,
+            )
+            else -> Brush.verticalGradient(
+                0f to lerp(c, Color.White, 0.22f), 0.45f to c, 1f to lerp(c, Color.Black, 0.32f),
+                startY = b.top, endY = b.bottom,
+            )
+        }
     }
 
     private inline fun DrawScope.withPartFx(item: Item, f: PartFx?, block: DrawScope.() -> Unit) {
@@ -217,6 +303,12 @@ class VehicleArt(shapes: List<Shape>) {
     }
 
     companion object {
+        /** Settings: draw the vehicles with volume and shine instead of flat colours. */
+        var realistic by mutableStateOf(false)
+
+        /** Light blue-ish colours are windows. */
+        private fun isGlass(c: Color) = c.blue > 0.6f && c.blue > c.red + 0.12f && c.luminance() > 0.35f
+
         private fun color(c: String?): Color? = when {
             c == null || c == "none" || c == "hit" -> null
             else -> Color(android.graphics.Color.parseColor(c))
