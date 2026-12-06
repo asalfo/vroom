@@ -164,6 +164,25 @@ const VEHICLES = [
       G('wheel', W(120, 205, 65, '#f5c400') + W(275, 228, 42, '#f5c400')),
   },
   {
+    id: 'oldtractor', cat: 'work', sound: 'engine',
+    name: { es: 'el tractor antiguo', fr: 'le vieux tracteur', en: 'old tractor' },
+    use: {
+      es: 'Este tractor es muy viejo, pero sigue trabajando en el campo. Tiene cabina con ventanas para no mojarse.',
+      fr: 'Ce tracteur est très vieux, mais il travaille encore aux champs. Sa cabine a des fenêtres pour rester au sec.',
+      en: 'This tractor is very old, but it still works in the fields. Its cab has windows to keep the driver dry.',
+    },
+    svg:
+      G('cabin', R(70, 52, 112, 142, '#5a9a78', 8) + R(54, 38, 142, 18, '#3f7a5a', 7) + R(80, 140, 92, 34, '#2f4f40', 6)) +
+      G('window', R(82, 66, 44, 64, GLASS, 4) + R(134, 66, 38, 64, GLASS, 4) + L('M94 76 L116 120', 2, '#ffffff')) +
+      G('engine',
+        P('M176 124 L318 124 Q346 124 346 152 L346 202 L176 202 Z', '#5a9a78') +
+        R(178, 136, 150, 8, '#f5c400', 3) + E(236, 128, 16, 4, '#9a5a2e') +
+        L('M332 156 L332 194 M322 156 L322 194', 3, '#3f7a5a') +
+        R(334, 188, 44, 26, '#4c8a69', 5) + C(346, 201, 3.5, '#2f4f40') + C(366, 201, 3.5, '#2f4f40')) +
+      G('headlight', R(340, 162, 14, 5, '#3f7a5a', 2) + C(360, 165, 11, '#5c5c5c') + C(360, 165, 8, '#e8f4ff')) +
+      G('wheel', W(122, 210, 62, '#f2c200') + W(300, 236, 34, '#f2c200')),
+  },
+  {
     id: 'excavator', cat: 'work', sound: 'engine',
     name: { es: 'la excavadora', fr: 'la pelleteuse', en: 'excavator' },
     use: {
