@@ -47,6 +47,19 @@ const monsterWheel = (cx, cy, r) =>
     const a = (d * Math.PI) / 180;
     return C((cx + Math.cos(a) * r * 0.25).toFixed(1), (cy + Math.sin(a) * r * 0.25).toFixed(1), 3, '#777');
   }).join('') + C(cx, cy, r * 0.1, '#777');
+// a small tyre with chunky lugs and a chrome rim with 5 holes (toy forklift)
+const lugWheel = (cx, cy, r) =>
+  C(cx, cy, r, '#1f1f1f') +
+  [...Array(14)].map((_, k) => {
+    const a = (k * (360 / 14) * Math.PI) / 180, w = 0.11;
+    const pt = (ang, rr) => `${(cx + Math.cos(ang) * rr).toFixed(1)} ${(cy + Math.sin(ang) * rr).toFixed(1)}`;
+    return P(`M${pt(a - w, r - 2)} L${pt(a - w, r + 4)} L${pt(a + w, r + 4)} L${pt(a + w, r - 2)} Z`, '#1f1f1f');
+  }).join('') +
+  C(cx, cy, r * 0.62, '#dfe3e7') + C(cx, cy, r * 0.5, '#b4bac1') +
+  [0, 72, 144, 216, 288].map((d) => {
+    const a = ((d - 90) * Math.PI) / 180;
+    return C((cx + Math.cos(a) * r * 0.3).toFixed(1), (cy + Math.sin(a) * r * 0.3).toFixed(1), r * 0.09, '#3a3a3a');
+  }).join('') + C(cx, cy, r * 0.1, '#3a3a3a');
 const rollers = (xs, y) => xs.map((x) => C(x, y, 14, '#888')).join('');
 
 // ---------- categories ----------
@@ -350,6 +363,32 @@ const VEHICLES = [
       G('engine', R(60, 150, 195, 75, '#f5b800', 10)) +
       G('cabin', R(100, 60, 9, 92, '#333', 2) + R(215, 60, 9, 92, '#333', 2) + R(92, 52, 140, 12, '#333', 4) + R(130, 114, 42, 36, '#333', 6)) +
       G('wheel', W(110, 232, 34) + W(232, 238, 28)),
+  },
+  {
+    id: 'forkliftk5', cat: 'work', sound: 'beep',
+    name: { es: 'la carretilla K5', fr: 'le chariot K5', en: 'K5 forklift' },
+    use: {
+      es: 'La carretilla K5 es amarilla. El conductor se sienta bajo el techo, y las horquillas suben y bajan para llevar cajas. ¡Pi, pi!',
+      fr: 'Le chariot K5 est jaune. Le conducteur s’assoit sous le toit, et les fourches montent et descendent pour porter des caisses. Bip bip !',
+      en: 'The K5 forklift is yellow. The driver sits under the roof, and the forks go up and down to carry boxes. Beep beep!',
+    },
+    svg:
+      G('mast', R(288, 44, 22, 196, '#b8bec5', 4) + R(310, 44, 14, 196, '#9ea4ab', 3) + R(288, 96, 36, 8, '#8a9097', 2) + R(288, 168, 36, 8, '#8a9097', 2)) +
+      G('forks', R(324, 140, 14, 96, '#5f646a', 3) + R(330, 226, 66, 11, '#1e1e1e', 4)) +
+      G('seat', P('M160 86 Q160 80 166 80 L182 80 Q188 80 189 88 L194 150 L162 150 Z', '#c7ccd2') + R(156, 140, 50, 12, '#aeb4bb', 5)) +
+      L('M236 150 L222 112', 6, '#9aa0a6') + R(208, 104, 28, 8, '#9aa0a6', 3) +
+      G('engine',
+        P('M56 150 L56 140 Q56 120 80 120 L150 120 L150 152 L240 152 L240 132 L286 132 L286 232 L56 232 Z', '#d9a035') +
+        R(64, 124, 74, 10, '#b9852a', 4) +
+        R(92, 176, 62, 22, '#2b2b2b', 4) +
+        L('M112 181 L112 193 M112 187 L119 181 M112 187 L119 193 M135 181 L127 181 L126 187 Q134 185 134 190 Q134 195 126 194', 2.5, '#ffffff') +
+        C(105, 232, 41, '#3a3a3a') + C(245, 232, 41, '#3a3a3a')) +
+      G('body', P('M48 150 Q48 140 58 140 L74 140 L74 222 L58 222 Q48 222 48 212 Z', '#4d5258') + R(52, 156, 8, 26, '#8a9097', 3)) +
+      G('cabin',
+        R(148, 62, 10, 90, '#55595e', 3) + P('M238 62 L250 62 L262 140 L250 140 Z', '#55595e') +
+        R(138, 50, 124, 16, '#55595e', 5) + L('M184 55 L184 63 M196 55 L196 63 M208 55 L208 63 M220 55 L220 63', 3, '#7a7f85')) +
+      G('siren', R(186, 38, 20, 12, '#ff9800', 5)) +
+      G('wheel', lugWheel(105, 232, 34) + lugWheel(245, 232, 34)),
   },
   {
     id: 'towtruck', cat: 'work', sound: 'engine',
