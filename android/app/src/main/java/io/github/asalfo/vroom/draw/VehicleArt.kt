@@ -41,11 +41,13 @@ const val VIEW_H = 300f
 /**
  * Per-part animation: grow (pulse), tilt (wobble) or squash ([scaleY], e.g. a flat tyre).
  * Scaling happens around the part's centre, or around its bottom edge with [fromBottom].
+ * [roll] turns each piece (each wheel) around its own centre.
  * Also: [hidden], drawn [grey] (broken), moved by [dx]/[dy], or only a dashed [outline] (an empty spot).
  */
 data class PartFx(
     val scale: Float = 1f, val degrees: Float = 0f, val scaleY: Float = 1f, val fromBottom: Boolean = false,
     val hidden: Boolean = false, val grey: Boolean = false, val dx: Float = 0f, val dy: Float = 0f, val outline: Boolean = false,
+    val roll: Float = 0f,
 )
 
 /**
@@ -129,6 +131,14 @@ class VehicleArt(shapes: List<Shape>) {
             if (kept.none { it.contains(r.center) }) kept += r
         }
         return kept
+    }
+
+    private val hubs = mutableMapOf<String, List<Offset>>()
+
+    /** The centre of the wheel this shape belongs to. */
+    private fun hubOf(item: Item): Offset {
+        val c = item.box.center
+        return hubs.getOrPut(item.part!!) { pieces(item.part).map { it.center } }.minByOrNull { (it - c).getDistanceSquared() } ?: c
     }
 
     /** The shapes of a part; with [one], only its biggest piece and what's drawn on it (one wheel, one window). */
@@ -282,10 +292,10 @@ class VehicleArt(shapes: List<Shape>) {
     }
 
     private inline fun DrawScope.withPartFx(item: Item, f: PartFx?, block: DrawScope.() -> Unit) {
-        if (f == null || (f.scale == 1f && f.degrees == 0f && f.scaleY == 1f && f.dx == 0f && f.dy == 0f)) { block(); return }
+        if (f == null || (f.scale == 1f && f.degrees == 0f && f.scaleY == 1f && f.dx == 0f && f.dy == 0f && f.roll == 0f)) { block(); return }
         val b = partBounds[item.part] ?: return block()
         val c = if (f.fromBottom) Offset(b.center.x, b.bottom) else b.center
-        withTransform({ translate(f.dx, f.dy); scale(f.scale, f.scale * f.scaleY, c); rotate(f.degrees, c) }) { block() }
+        withTransform({ translate(f.dx, f.dy); scale(f.scale, f.scale * f.scaleY, c); rotate(f.degrees, c); if (f.roll != 0f) rotate(f.roll, hubOf(item)) }) { block() }
     }
 
     private fun DrawScope.drawText(s: Shape) = drawIntoCanvas { canvas ->

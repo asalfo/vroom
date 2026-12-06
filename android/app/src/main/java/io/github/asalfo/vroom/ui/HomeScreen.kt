@@ -87,6 +87,7 @@ fun HomeScreen() {
                 Triple("👆", "findPart", Pink) to Screen.Parts,
                 Triple("🔧", "workshop", Purple) to Screen.Workshop,
                 Triple("🏠", "garage", GarageRed) to Screen.Garage,
+                Triple("📦", "job", JobGreen) to Screen.Job,
             )
             val rows = if (landscape) listOf(games) else games.chunked(2)
             Column(
@@ -94,7 +95,7 @@ fun HomeScreen() {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 for (row in rows) {
-                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (short) 8.dp else 16.dp)) {
                         for ((g, to) in row) {
                             val (icon, key, color) = g
                             Chunky(
@@ -103,8 +104,8 @@ fun HomeScreen() {
                                 color = color, shape = RoundedCornerShape(30.dp), depth = 8.dp,
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(icon, style = big(if (short) 44 else 70))
-                                    Text(app.t(key), style = big(if (short) 20 else 28, Color.White), textAlign = TextAlign.Center)
+                                    Text(icon, style = big(if (short) 40 else 52))
+                                    Text(app.t(key), style = big(if (short) 16 else 26, Color.White), textAlign = TextAlign.Center)
                                 }
                             }
                         }

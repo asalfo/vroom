@@ -165,13 +165,14 @@ function home() {
       <button class="game g4" data-go="parts"><span>👆</span><b>${t('findPart')}</b></button>
       <button class="game g5" data-go="workshop"><span>🔧</span><b>${t('workshop')}</b></button>
       <button class="game g6" data-go="garage"><span>🏠</span><b>${t('garage')}</b></button>
+      <button class="game g7" data-go="job"><span>📦</span><b>${t('job')}</b></button>
     </nav>`;
   bindBack(() => go(settings));
   app.querySelector('.logo').onclick = () => say(hello());
   app.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => {
     S.lang = b.dataset.lang; save(); home(); say(hello());
   }));
-  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage };
+  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job };
   app.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => {
     say(b.querySelector('b').textContent);
     go(screens[b.dataset.go]);
@@ -498,6 +499,177 @@ function settings() {
   real.onchange = () => { S.realistic = real.checked; save(); drawPic(); Sound.play('pop'); };
   app.querySelector('[data-ok]').onclick = done;
   bindBack(() => go(home));
+}
+
+// ======================================================================
+// LET'S WORK — drive the K5 forklift: pick up each box and put it on the shelf of its colour
+// ======================================================================
+// Scene units: 600 x 460, floor at y = 410. x = how far the forklift has driven, h = how high the forks are.
+// Same numbers and rules in the Android app (ui/JobScreen.kt).
+const JOB = {
+  K: 0.6, FLOOR: 410, HMAX: 290, SPEED: 130,
+  TIP: 62, GRAB: 97,          // x where the fork tips reach the box on the floor / where it is picked up
+  EDGE: 160, DROP: 277,       // x where the carried box reaches the shelves / where it is put down
+  BOX_X: 300, CARRY: 203,     // left side of the box on the floor / when carried (from x)
+  SHELVES: [30, 145, 260],    // heights
+  TOL: 24,
+  COLORS: { Red: '#e53935', Blue: '#2f7fd6', Yellow: '#ffc400' },
+};
+function job() {
+  const J = JOB, v = byId('forkliftk5');
+  const shelfOf = {}; // colour → height of its shelf
+  shuffle(Object.keys(J.COLORS)).forEach((c, i) => (shelfOf[c] = J.SHELVES[i]));
+  const todo = shuffle(Object.keys(J.COLORS));
+  let x = 0, h = 0, color = null, carrying = false, auto = false, lastHint = 0;
+  const held = { x: 0, h: 0 }, lastSound = {};
+
+  // a box on its pallet, bottom left corner at 0,0
+  const box = (c) => `<g stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"><rect x="2" y="-20" width="12" height="20" fill="#a9763f"/><rect x="62" y="-20" width="12" height="20" fill="#a9763f"/>
+    <rect x="0" y="-27" width="76" height="8" fill="#c8935a"/><rect x="3" y="-91" width="70" height="64" rx="4" fill="${J.COLORS[c]}"/><path d="M3 -59 H73 M38 -91 V-27" fill="none" stroke="#0004" stroke-width="5"/></g>`;
+  app.className = 'screen job';
+  app.innerHTML = `${topbar(true)}
+    <button class="question"></button>
+    <div class="jobarea">
+      <div class="pad"><button class="jb" data-ax="x" data-d="-1">◀</button><button class="jb" data-ax="x" data-d="1">▶</button></div>
+      <div class="site"><svg viewBox="0 0 600 460" preserveAspectRatio="xMidYMax meet">
+        <g stroke="#8a6d4b" stroke-width="10"><rect x="60" y="-250" width="300" height="180" rx="8" fill="#bfe9ff"/><g fill="#fff" stroke="none"><ellipse cx="135" cy="-185" rx="38" ry="16"/><ellipse cx="290" cy="-140" rx="34" ry="14"/></g><path d="M210 -250 V-70 M60 -160 H360"/></g>
+        <path d="M520 -3000 V-190" stroke="#5d6b78" stroke-width="5"/><path d="M470 -145 Q475 -190 520 -190 Q565 -190 570 -145 Z" fill="#16907a"/><ellipse cx="520" cy="-145" rx="50" ry="9" fill="#ffe066"/>
+        <rect x="-3000" y="410" width="6600" height="50" fill="#9aa3ab"/><rect x="-3000" y="432" width="6600" height="6" fill="#ffc400"/>
+        <path d="M452 410 V40 M588 410 V40" stroke="#5d6b78" stroke-width="10"/>
+        ${Object.keys(shelfOf).map((c) => `<rect x="444" y="${J.FLOOR - shelfOf[c]}" width="152" height="13" rx="3" fill="${J.COLORS[c]}" stroke="#2b2b2b" stroke-width="3"/>`).join('')}
+        <rect class="spot" x="480" width="76" height="91" rx="6" fill="#fff8" stroke="#2b2b2b" stroke-width="3" stroke-dasharray="8 7"/>
+        <g class="stored"></g><g class="truck">${svgOf(v).replace('<svg ', `<svg width="240" height="180" style="overflow:visible" `)}</g><g class="load"></g>
+      </svg></div>
+      <div class="pad"><button class="jb" data-ax="h" data-d="1">▲</button><button class="jb" data-ax="h" data-d="-1">▼</button></div>
+    </div>`;
+  bindBack(() => go(home));
+  const $ = (s) => app.querySelector(s);
+  const site = $('.site'), truck = $('.truck'), load = $('.load'), spot = $('.spot'), question = $('.question');
+  truck.querySelector('.vshadow')?.remove();
+  // the mast stretches: two copies of it slide up behind
+  const forks = truck.querySelector('[data-part=forks]'), mast = truck.querySelector('[data-part=mast]');
+  const stretch = [1, 0.5].map((f) => { const m = mast.cloneNode(true); mast.before(m); return [m, f]; });
+  // each wheel in its own group, so it can roll
+  const wheels = [...truck.querySelector('[data-part=wheel]').children];
+  const rolling = [105, 245].map((cx, i) => {
+    const g = svgEl('g', {}), n = wheels.length / 2;
+    wheels[i * n].before(g);
+    g.append(...wheels.slice(i * n, (i + 1) * n));
+    return [g, cx];
+  });
+  const jobText = () => t('job' + color);
+  question.onclick = () => color && say(jobText());
+
+  const sound = (name, every) => {
+    const now = performance.now();
+    if (now - (lastSound[name] || -1e9) > every) { lastSound[name] = now; Sound.play(name); }
+  };
+  const hint = (key) => {
+    const now = performance.now();
+    if (now - lastHint > 2500) { lastHint = now; Sound.play('oops'); say(t(key)); }
+  };
+  const goal = () => shelfOf[color];
+  const aligned = () => Math.abs(h - goal()) <= J.TOL;
+  // the button to press next (it glows)
+  const nextMove = () => {
+    if (auto) return null;
+    if (!carrying) return h >= 14 ? 'h-1' : 'x1';
+    return x > J.EDGE || aligned() ? 'x1' : h < goal() ? 'h1' : 'h-1';
+  };
+  function nextBox() {
+    color = todo.pop();
+    load.innerHTML = box(color);
+    spot.setAttribute('y', J.FLOOR - goal() - 91);
+    question.textContent = `🔊 ${jobText()}`;
+    say(jobText(), S.lang, true);
+    auto = false;
+  }
+  async function putDown() {
+    auto = true; carrying = false;
+    const g = svgEl('g', { transform: `translate(480 ${J.FLOOR - goal()})` });
+    g.innerHTML = load.innerHTML; load.innerHTML = '';
+    $('.stored').append(g);
+    Sound.play('pop'); addStar();
+    say(bravo());
+    const from = [x, h], t0 = performance.now();
+    while (site.isConnected) { // back to the start by itself
+      const f = Math.min(1, (performance.now() - t0) / 1800);
+      x = from[0] * (1 - f);
+      h = from[1] * (1 - Math.max(0, Math.min(1, (f - 0.6) / 0.4))); // forks only come down once clear of the shelves
+      if (f === 1) break;
+      await wait(16);
+    }
+    if (!site.isConnected) return;
+    if (todo.length) return nextBox();
+    Sound.play('win'); confetti();
+    say(t('jobDone'), S.lang, true);
+    const o = document.createElement('div');
+    o.className = 'overlay';
+    o.innerHTML = `<div class="win">${svgOf(v)}<b>${t('jobDone').split('!')[0]}!</b><div class="row"><button class="btn act" data-a="again">🔁</button><button class="btn act" data-a="home">🏠</button></div></div>`;
+    app.append(o);
+    o.querySelector('[data-a=again]').onclick = () => go(job);
+    o.querySelector('[data-a=home]').onclick = () => go(home);
+  }
+  function move(dx, dh) {
+    if (auto || !color) return;
+    // forks are free to move, except under the box or inside the shelves
+    if (!(carrying ? x > J.EDGE : x > J.TIP)) h = Math.max(0, Math.min(J.HMAX, h + dh));
+    let nx = Math.max(0, x + dx);
+    if (!carrying) {
+      if (nx > J.TIP && x <= J.TIP) {
+        if (h >= 14) { nx = J.TIP; hint('jobLower'); } else h = 0;
+      }
+      if (nx >= J.GRAB) { nx = J.GRAB; carrying = true; Sound.play('clank'); }
+    } else if (nx > J.EDGE && x <= J.EDGE && !aligned()) {
+      nx = J.EDGE; hint(h < goal() ? 'jobHigher' : 'jobLower');
+    }
+    x = Math.min(nx, J.DROP);
+    if (carrying && x >= J.DROP) putDown();
+  }
+  function draw() {
+    truck.setAttribute('transform', `translate(${x} ${J.FLOOR - 162})`);
+    const up = h / J.K;
+    forks.setAttribute('transform', `translate(0 ${-up})`);
+    stretch.forEach(([m, f]) => m.setAttribute('transform', `translate(0 ${-Math.max(0, h - 55) / J.K * f})`));
+    rolling.forEach(([g, cx]) => g.setAttribute('transform', `rotate(${(x / 22.8) * 57.3} ${cx} 232)`));
+    load.setAttribute('transform', carrying ? `translate(${x + J.CARRY} ${J.FLOOR - h})` : `translate(${J.BOX_X} ${J.FLOOR})`);
+    spot.style.display = auto || !color ? 'none' : '';
+    const n = nextMove();
+    app.querySelectorAll('.jb').forEach((b) => b.classList.toggle('next', b.dataset.ax + b.dataset.d === n));
+  }
+  let last = performance.now();
+  function frame(now) {
+    if (!site.isConnected) return;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    if (!auto && (held.x || held.h)) {
+      if (held.x > 0) sound('engine', 2500); else if (held.x < 0) sound('beep', 1500);
+      if (held.h) sound('hum', 2500);
+      move(held.x * J.SPEED * dt, held.h * J.SPEED * dt);
+    }
+    if (carrying && x > J.EDGE) h += (goal() - h) * Math.min(1, dt * 8);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  app.querySelectorAll('.jb').forEach((b) => {
+    const ax = b.dataset.ax, d = +b.dataset.d;
+    const off = () => { if (held[ax] === d) held[ax] = 0; b.classList.remove('down'); };
+    b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); held[ax] = d; b.classList.add('down'); };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = off;
+    b.oncontextmenu = (e) => e.preventDefault();
+  });
+  // or just drag a finger on the scene: sideways drives, up and down moves the forks
+  let finger = null;
+  site.onpointerdown = (e) => { site.setPointerCapture(e.pointerId); finger = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
+  site.onpointermove = (e) => {
+    if (finger?.id !== e.pointerId) return;
+    const k = Math.min(site.clientWidth / 600, site.clientHeight / 460);
+    move((e.clientX - finger.x) / k, (finger.y - e.clientY) / k);
+    finger.x = e.clientX; finger.y = e.clientY;
+  };
+  site.onpointerup = site.onpointercancel = () => (finger = null);
+
+  nextBox();
+  requestAnimationFrame(frame);
 }
 
 // ======================================================================

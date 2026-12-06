@@ -27,6 +27,7 @@ import io.github.asalfo.vroom.ui.DetailScreen
 import io.github.asalfo.vroom.ui.ExploreScreen
 import io.github.asalfo.vroom.ui.GarageScreen
 import io.github.asalfo.vroom.ui.HomeScreen
+import io.github.asalfo.vroom.ui.JobScreen
 import io.github.asalfo.vroom.ui.PartsScreen
 import io.github.asalfo.vroom.ui.PuzzlePickScreen
 import io.github.asalfo.vroom.ui.PuzzleScreen
@@ -55,6 +56,7 @@ class MainActivity : ComponentActivity() {
                             Screen.Home -> HomeScreen()
                             Screen.Explore -> ExploreScreen()
                             Screen.Garage -> GarageScreen()
+                            Screen.Job -> JobScreen()
                             is Screen.Detail -> DetailScreen(s.id, s.garage)
                             Screen.PuzzlePick -> PuzzlePickScreen()
                             is Screen.Puzzle -> PuzzleScreen(s.id)

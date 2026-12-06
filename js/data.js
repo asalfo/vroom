@@ -95,6 +95,14 @@ const TXT = {
   realistic: { es: 'Vehículos realistas', fr: 'Véhicules réalistes', en: 'Realistic vehicles' },
   // the child's own vehicles (mine: true)
   garage: { es: 'Mi garaje', fr: 'Mon garage', en: 'My garage' },
+  // "Let's work": the forklift takes each box to the shelf of the same colour
+  job: { es: 'A trabajar', fr: 'Au travail', en: "Let's work" },
+  jobRed: { es: '¡Lleva la caja roja al estante rojo!', fr: "Porte la caisse rouge sur l'étagère rouge !", en: 'Take the red box to the red shelf!' },
+  jobBlue: { es: '¡Lleva la caja azul al estante azul!', fr: "Porte la caisse bleue sur l'étagère bleue !", en: 'Take the blue box to the blue shelf!' },
+  jobYellow: { es: '¡Lleva la caja amarilla al estante amarillo!', fr: "Porte la caisse jaune sur l'étagère jaune !", en: 'Take the yellow box to the yellow shelf!' },
+  jobHigher: { es: '¡Más arriba!', fr: 'Plus haut !', en: 'Higher!' },
+  jobLower: { es: '¡Más abajo!', fr: 'Plus bas !', en: 'Lower!' },
+  jobDone: { es: '¡Buen trabajo! Todas las cajas están en su sitio.', fr: 'Beau travail ! Toutes les caisses sont à leur place.', en: 'Good work! All the boxes are in their place.' },
   // workshop game
   workshop: { es: 'El taller', fr: "L'atelier", en: 'The workshop' },
   arrives: { es: '¡Hola! Aquí llega {n}.', fr: 'Bonjour ! Voici {n}.', en: 'Hello! Here comes the {n}.' },
