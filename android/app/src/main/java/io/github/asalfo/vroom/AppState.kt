@@ -66,7 +66,7 @@ class AppState(context: Context) {
     var childName by mutableStateOf(prefs.getString("name", "") ?: "")
         private set
 
-    /** Settings: vehicles drawn with volume and shine (Android only). */
+    /** Settings: vehicles drawn with volume and shine. */
     var realistic by mutableStateOf(prefs.getBoolean("realistic", false).also { VehicleArt.realistic = it })
         private set
 

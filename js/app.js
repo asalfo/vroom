@@ -12,6 +12,7 @@ const S = {
   stars: +localStorage.getItem('vroom.stars') || 0,
   level: localStorage.getItem('vroom.level') || 'easy',
   name: localStorage.getItem('vroom.name') || '',
+  realistic: localStorage.getItem('vroom.realistic') === '1',
   cat: 'all',
 };
 const save = () => {
@@ -19,6 +20,7 @@ const save = () => {
   localStorage.setItem('vroom.stars', S.stars);
   localStorage.setItem('vroom.level', S.level);
   localStorage.setItem('vroom.name', S.name);
+  localStorage.setItem('vroom.realistic', S.realistic ? '1' : '0');
 };
 
 const t = (k, lang = S.lang) => TXT[k][lang];
@@ -60,8 +62,58 @@ function say(text, lang = S.lang, queue = false) {
 }
 
 // ---------- small UI helpers ----------
-const svgOf = (v, cls = '', viewBox = '0 0 400 300') =>
-  `<svg class="veh ${cls}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${v.svg}</svg>`;
+const svgOf = (v, cls = '', viewBox = '0 0 400 300') => S.realistic
+  ? `<svg class="veh real ${cls}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${realSvg(v)}</svg>`
+  : `<svg class="veh ${cls}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${v.svg}</svg>`;
+
+// ---------- realistic vehicles (Settings): gradients instead of flat colours ----------
+// Every gradient lives once in a hidden <svg> and is shared by all pictures (fill="url(#id)").
+const FX = (() => {
+  document.body.insertAdjacentHTML('beforeend', '<svg id="fx" width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>');
+  return document.querySelector('#fx defs');
+})();
+const madeGrad = new Set();
+const rgb = (hex) => {
+  let h = hex.slice(1);
+  if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  return [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16));
+};
+const mix = (c, to, f) => `rgb(${c.map((x, i) => Math.round(x + (to[i] - x) * f)).join(',')})`;
+const W3 = [255, 255, 255], K3 = [0, 0, 0];
+const lum = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+const stops = (list) => list.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('');
+function grad(kind, hex) {
+  const id = `${kind}-${hex.slice(1)}`;
+  if (madeGrad.has(id)) return id;
+  madeGrad.add(id);
+  const c = rgb(hex), base = `rgb(${c.join(',')})`;
+  let g;
+  if (kind === 'glass') {
+    g = `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${stops([[0, mix(c, W3, 0.55)], [0.36, base], [0.36, mix(c, W3, 0.7)], [0.5, mix(c, W3, 0.7)], [0.5, base], [1, mix(c, [27, 58, 92], 0.45)]])}</linearGradient>`;
+  } else if (kind === 'tyre') {
+    g = `<radialGradient id="${id}">${stops([[0, mix(c, W3, 0.1)], [0.62, base], [0.85, mix(c, W3, 0.16)], [1, mix(c, K3, 0.5)]])}</radialGradient>`;
+  } else if (kind === 'dome') {
+    g = `<radialGradient id="${id}" cx="0.36" cy="0.32" r="0.75">${stops([[0, mix(c, W3, 0.65)], [0.55, base], [1, mix(c, K3, 0.35)]])}</radialGradient>`;
+  } else {
+    g = `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops([[0, mix(c, W3, 0.5)], [0.14, mix(c, W3, 0.22)], [0.45, base], [1, mix(c, K3, 0.32)]])}</linearGradient>`;
+  }
+  FX.insertAdjacentHTML('beforeend', g);
+  return id;
+}
+const isGlass = ([r, g, b]) => b > 153 && b > r + 30 && lum([r, g, b]) > 0.35;
+const realCache = {};
+// only the vehicle's own parts get volume; scenery (sky, snow, rails) stays flat
+function realSvg(v) {
+  if (realCache[v.id]) return realCache[v.id];
+  const shaded = v.svg.replace(/<g class="part"[^>]*>[\s\S]*?<\/g>/g, (grp) =>
+    grp.replace(/<(rect|circle|ellipse|path)\b([^>]*?)fill="(#[0-9a-fA-F]{3,6})"/g, (m, tag, mid, hex) => {
+      const c = rgb(hex), round = tag === 'circle' || tag === 'ellipse';
+      const kind = isGlass(c) ? 'glass' : round ? (lum(c) < 0.12 ? 'tyre' : 'dome') : 'body';
+      return `<${tag}${mid}fill="url(#${grad(kind, hex)})"`;
+    }));
+  return (realCache[v.id] = `<ellipse class="vshadow" cx="200" cy="291" rx="175" ry="9" fill="url(#shadow)" stroke="none"/>` + shaded);
+}
+FX.insertAdjacentHTML('beforeend', `<radialGradient id="shadow">${stops([[0, '#000', 0.38], [0.5, '#000', 0.18], [1, '#000', 0]])}</radialGradient>`);
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const byId = (id) => VEHICLES.find((v) => v.id === id);
@@ -411,6 +463,11 @@ function settings() {
       <input id="kid" type="text" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="Mateo" value="">
       <button class="btn act" data-hear>🔊</button>
     </div>
+    <label class="panel real-row">
+      <span class="real-pic"></span>
+      <span class="real-txt">✨ ${t('realistic')}</span>
+      <input type="checkbox" class="switch" data-real>
+    </label>
     <button class="btn ok" data-ok>✔</button>`;
   const input = app.querySelector('#kid');
   input.value = S.name;
@@ -418,6 +475,12 @@ function settings() {
   const done = () => { input.blur(); go(home); say(hello()); };
   input.onkeydown = (e) => { if (e.key === 'Enter') done(); };
   app.querySelector('[data-hear]').onclick = () => say(hello());
+  // realistic vehicles: the little car shows the difference straight away
+  const real = app.querySelector('[data-real]'), pic = app.querySelector('.real-pic');
+  const drawPic = () => { pic.innerHTML = svgOf(byId('car')); };
+  real.checked = S.realistic;
+  drawPic();
+  real.onchange = () => { S.realistic = real.checked; save(); drawPic(); Sound.play('pop'); };
   app.querySelector('[data-ok]').onclick = done;
   bindBack(() => go(home));
 }
@@ -516,6 +579,7 @@ function workshop() {
     carBox.style.transform = 'translateX(-130%)';
     carBox.innerHTML = svgOf(v);
     const svg = (job.svg = carBox.querySelector('svg'));
+    svg.querySelector('.vshadow')?.remove(); // the lift is the ground here
     // frame the drawing tightly, wheels standing on the bottom edge (the lift)
     const b = (job.box = svg.getBBox());
     svg.setAttribute('viewBox', `${b.x - 6} ${b.y - 6} ${b.width + 12} ${b.height + 9}`);
