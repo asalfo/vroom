@@ -580,6 +580,27 @@ const VEHICLES = [
       G('wheel', W(105, 220, 72, '#e0e0e0') + W(300, 220, 72, '#e0e0e0')),
   },
   {
+    id: 'colormonster', cat: 'city', sound: 'monster',
+    name: { es: 'el camión monstruo de colores', fr: 'le monster truck multicolore', en: 'colourful monster truck' },
+    use: {
+      es: '¡Este camión monstruo lo dibujó un niño! Tiene rayas naranjas, verdes y azules, y ruedas enormes para saltar.',
+      fr: "Ce monster truck, c'est un enfant qui l'a dessiné ! Il a des rayures orange, vertes et bleues, et des roues énormes pour sauter.",
+      en: 'A kid drew this monster truck! It has orange, green and blue stripes, and huge wheels for jumping.',
+    },
+    svg:
+      G('suspension', R(78, 146, 54, 12, '#444', 4) + R(273, 146, 54, 12, '#444', 4) +
+        L('M105 148 L93 142 L117 136 L93 130 L117 124 L105 118 M300 148 L288 142 L312 136 L288 130 L312 124 L300 118', 6, '#3aa0e8')) +
+      G('body', R(36, 54, 330, 72, '#eef2f5', 14) +
+        L('M50 74 L80 64 L110 78 L140 64 L170 78 L200 64 L230 78 L260 64 L290 78 L320 64 L350 74', 7, '#ff8a00') +
+        L('M50 91 L80 81 L110 95 L140 81 L170 95 L200 81 L230 95 L260 81 L290 95 L320 81 L350 91', 7, '#7ccf3a') +
+        L('M50 108 L80 98 L110 112 L140 98 L170 112 L200 98 L230 112 L260 98 L290 112 L320 98 L350 108', 7, '#3aa0e8') +
+        R(362, 64, 22, 54, '#2b2b2b', 6) + P('M384 70 L398 76 L384 82 Z M384 88 L398 94 L384 100 Z M384 106 L398 112 L384 118 Z', '#2b2b2b')) +
+      G('cabin', R(150, 6, 150, 52, '#2b2b2b', 12)) +
+      G('window', R(164, 16, 54, 34, GLASS, 5) + R(230, 16, 56, 34, GLASS, 5)) +
+      G('headlight', E(352, 64, 8, 6, '#ffe066')) +
+      G('wheel', W(105, 222, 70, '#e0e0e0') + W(300, 222, 70, '#e0e0e0')),
+  },
+  {
     id: 'quad', cat: 'city', sound: 'moto',
     name: { es: 'el quad', fr: 'le quad', en: 'quad bike' },
     use: {
