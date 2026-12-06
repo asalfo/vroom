@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import io.github.asalfo.vroom.ui.ConfettiLayer
 import io.github.asalfo.vroom.ui.DetailScreen
 import io.github.asalfo.vroom.ui.ExploreScreen
+import io.github.asalfo.vroom.ui.GarageScreen
 import io.github.asalfo.vroom.ui.HomeScreen
 import io.github.asalfo.vroom.ui.PartsScreen
 import io.github.asalfo.vroom.ui.PuzzlePickScreen
@@ -53,7 +54,8 @@ class MainActivity : ComponentActivity() {
                         when (s) {
                             Screen.Home -> HomeScreen()
                             Screen.Explore -> ExploreScreen()
-                            is Screen.Detail -> DetailScreen(s.id)
+                            Screen.Garage -> GarageScreen()
+                            is Screen.Detail -> DetailScreen(s.id, s.garage)
                             Screen.PuzzlePick -> PuzzlePickScreen()
                             is Screen.Puzzle -> PuzzleScreen(s.id)
                             Screen.Quiz -> QuizScreen()

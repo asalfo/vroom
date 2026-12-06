@@ -85,7 +85,7 @@ const out = {
   categories: CATEGORIES,
   parts: PARTS,
   vehicles: VEHICLES.map((v) => ({
-    id: v.id, cat: v.cat, sound: v.sound, name: v.name, use: v.use, parts: v.parts,
+    id: v.id, cat: v.cat, mine: !!v.mine, sound: v.sound, name: v.name, use: v.use, parts: v.parts,
     shapes: parseSvg(v.svg, v.id),
   })),
 };

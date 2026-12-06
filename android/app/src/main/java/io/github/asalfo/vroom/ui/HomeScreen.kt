@@ -86,6 +86,7 @@ fun HomeScreen() {
                 Triple("❓", "quiz", Blue) to Screen.Quiz,
                 Triple("👆", "findPart", Pink) to Screen.Parts,
                 Triple("🔧", "workshop", Purple) to Screen.Workshop,
+                Triple("🏠", "garage", GarageRed) to Screen.Garage,
             )
             val rows = if (landscape) listOf(games) else games.chunked(2)
             Column(

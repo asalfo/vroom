@@ -93,8 +93,10 @@ const TXT = {
   settings: { es: 'Ajustes', fr: 'Réglages', en: 'Settings' },
   playerName: { es: 'Nombre del niño', fr: "Prénom de l'enfant", en: "Child's name" },
   realistic: { es: 'Vehículos realistas', fr: 'Véhicules réalistes', en: 'Realistic vehicles' },
+  // the child's own vehicles (mine: true)
+  garage: { es: 'Mi garaje', fr: 'Mon garage', en: 'My garage' },
   // workshop game
-  workshop: { es: 'El taller', fr: 'Le garage', en: 'The garage' },
+  workshop: { es: 'El taller', fr: "L'atelier", en: 'The workshop' },
   arrives: { es: '¡Hola! Aquí llega {n}.', fr: 'Bonjour ! Voici {n}.', en: 'Hello! Here comes the {n}.' },
   pFlat: { es: '¡Oh no! ¡Tiene las ruedas pinchadas!', fr: 'Oh non ! Les roues sont crevées !', en: 'Oh no! The tyres are flat!' },
   pDirty: { es: '¡Oh no! ¡Está muy sucio!', fr: 'Oh non ! Il est tout sale !', en: 'Oh no! It is very dirty!' },
@@ -175,6 +177,7 @@ const PARTS = {
 };
 
 // ---------- vehicles ----------
+// mine: true → a vehicle from the child's own toys, photos or drawings; it also shows in "My garage"
 const VEHICLES = [
   {
     id: 'tractor', cat: 'work', sound: 'engine',
@@ -191,7 +194,7 @@ const VEHICLES = [
       G('wheel', W(120, 205, 65, '#f5c400') + W(275, 228, 42, '#f5c400')),
   },
   {
-    id: 'oldtractor', cat: 'work', sound: 'engine',
+    id: 'oldtractor', cat: 'work', mine: true, sound: 'engine',
     name: { es: 'el tractor antiguo', fr: 'le vieux tracteur', en: 'old tractor' },
     use: {
       es: 'Este tractor es muy viejo, pero sigue trabajando en el campo. Tiene cabina con ventanas para no mojarse.',
@@ -365,7 +368,7 @@ const VEHICLES = [
       G('wheel', W(110, 232, 34) + W(232, 238, 28)),
   },
   {
-    id: 'forkliftk5', cat: 'work', sound: 'beep',
+    id: 'forkliftk5', cat: 'work', mine: true, sound: 'beep',
     name: { es: 'la carretilla K5', fr: 'le chariot K5', en: 'K5 forklift' },
     use: {
       es: 'La carretilla K5 es amarilla. El conductor se sienta bajo el techo, y las horquillas suben y bajan para llevar cajas. ¡Pi, pi!',
@@ -633,7 +636,7 @@ const VEHICLES = [
       G('wheel', W(105, 220, 72, '#e0e0e0') + W(300, 220, 72, '#e0e0e0')),
   },
   {
-    id: 'colormonster', cat: 'city', sound: 'monster',
+    id: 'colormonster', cat: 'city', mine: true, sound: 'monster',
     name: { es: 'el camión monstruo de colores', fr: 'le monster truck multicolore', en: 'colourful monster truck' },
     use: {
       es: '¡Este camión monstruo lo dibujó un niño! Tiene rayas naranjas, verdes y azules, y ruedas enormes para saltar.',

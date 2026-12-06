@@ -49,10 +49,10 @@ fun ExploreScreen() {
 
 /** One vehicle: names in 3 languages, its parts, its sound, what it does. */
 @Composable
-fun DetailScreen(id: String) {
+fun DetailScreen(id: String, garage: Boolean = false) {
     val app = LocalApp.current
     val v = app.data.vehicle(id)
-    val list = app.inCat().ifEmpty { app.data.vehicles }
+    val list = if (garage) app.mine() else app.inCat().ifEmpty { app.data.vehicles }
     val idx = list.indexOf(v).coerceAtLeast(0)
     var selected by remember(id) { mutableStateOf<String?>(null) }
 
@@ -71,8 +71,8 @@ fun DetailScreen(id: String) {
         Column(Modifier.fillMaxSize()) {
             TopBar(app::back) { if (wide) NameButtons(v) }
             if (!wide) NameButtons(v)
-            val prev = { app.go(Screen.Detail(list[(idx - 1 + list.size) % list.size].id)) }
-            val next = { app.go(Screen.Detail(list[(idx + 1) % list.size].id)) }
+            val prev = { app.go(Screen.Detail(list[(idx - 1 + list.size) % list.size].id, garage)) }
+            val next = { app.go(Screen.Detail(list[(idx + 1) % list.size].id, garage)) }
             Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (wide) Arrow("◀", prev)
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {

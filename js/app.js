@@ -164,13 +164,14 @@ function home() {
       <button class="game g3" data-go="quiz"><span>❓</span><b>${t('quiz')}</b></button>
       <button class="game g4" data-go="parts"><span>👆</span><b>${t('findPart')}</b></button>
       <button class="game g5" data-go="workshop"><span>🔧</span><b>${t('workshop')}</b></button>
+      <button class="game g6" data-go="garage"><span>🏠</span><b>${t('garage')}</b></button>
     </nav>`;
   bindBack(() => go(settings));
   app.querySelector('.logo').onclick = () => say(hello());
   app.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => {
     S.lang = b.dataset.lang; save(); home(); say(hello());
   }));
-  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop };
+  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage };
   app.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => {
     say(b.querySelector('b').textContent);
     go(screens[b.dataset.go]);
@@ -206,9 +207,23 @@ function explore() {
   app.querySelectorAll('.card').forEach((c) => (c.onclick = () => go(detail, c.dataset.id)));
 }
 
-function detail(id) {
+// ======================================================================
+// MY GARAGE — the child's own vehicles, each behind a door that rolls up
+// ======================================================================
+const myVehicles = () => VEHICLES.filter((v) => v.mine);
+
+function garage() {
+  app.className = 'screen mygarage';
+  app.innerHTML = topbar(true, `<b class="title">${t('garage')}</b>`) + `<div class="bays">${myVehicles().map((v, i) =>
+    `<button class="bay" data-id="${v.id}"><div class="bay-in">${svgOf(v)}<i class="shutter" style="animation-delay:${0.3 + i * 0.35}s"></i></div><b>${cap(vName(v))}</b></button>`).join('')}</div>`;
+  bindBack(() => go(home));
+  app.querySelectorAll('.bay').forEach((b) => (b.onclick = () => go(detail, b.dataset.id, garage)));
+}
+
+// from: the screen it was opened from (Discover or My garage); ◀ ▶ and back stay inside it
+function detail(id, from = explore) {
   const v = byId(id);
-  const list = inCat().length ? inCat() : VEHICLES;
+  const list = from === garage ? myVehicles() : inCat().length ? inCat() : VEHICLES;
   const idx = list.indexOf(v);
   app.className = 'screen detail';
   app.innerHTML = `
@@ -227,10 +242,10 @@ function detail(id) {
       <button class="btn act" data-a="use">💬</button>
       <button class="btn act" data-a="puzzle">🧩</button>
     </div>`;
-  bindBack(() => go(explore));
+  bindBack(() => go(from));
   app.querySelectorAll('[data-say]').forEach((b) => (b.onclick = () => say(cap(vName(v, b.dataset.say)), b.dataset.say)));
-  app.querySelector('.prev').onclick = () => go(detail, list[(idx - 1 + list.length) % list.length].id);
-  app.querySelector('.next').onclick = () => go(detail, list[(idx + 1) % list.length].id);
+  app.querySelector('.prev').onclick = () => go(detail, list[(idx - 1 + list.length) % list.length].id, from);
+  app.querySelector('.next').onclick = () => go(detail, list[(idx + 1) % list.length].id, from);
   app.querySelector('[data-a=sound]').onclick = () => Sound.play(v.sound);
   app.querySelector('[data-a=use]').onclick = () => say(v.use[S.lang]);
   app.querySelector('[data-a=puzzle]').onclick = () => go(puzzle, v.id);

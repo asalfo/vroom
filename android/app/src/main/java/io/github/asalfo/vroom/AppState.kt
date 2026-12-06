@@ -18,7 +18,9 @@ import io.github.asalfo.vroom.draw.VehicleArt
 sealed interface Screen {
     data object Home : Screen
     data object Explore : Screen
-    data class Detail(val id: String) : Screen
+    data object Garage : Screen
+    /** [garage]: opened from "My garage" (arrows and back stay there) rather than from Discover. */
+    data class Detail(val id: String, val garage: Boolean = false) : Screen
     data object PuzzlePick : Screen
     data class Puzzle(val id: String) : Screen
     data object Quiz : Screen
@@ -29,7 +31,7 @@ sealed interface Screen {
 
 /** Where the back arrow (and the phone's back gesture) goes from each screen. */
 fun Screen.parent(): Screen = when (this) {
-    is Screen.Detail -> Screen.Explore
+    is Screen.Detail -> if (garage) Screen.Garage else Screen.Explore
     is Screen.Puzzle -> Screen.PuzzlePick
     else -> Screen.Home
 }
@@ -141,6 +143,9 @@ class AppState(context: Context) {
 
     /** Vehicles in the chosen category (all of them for "all"). */
     fun inCat() = data.vehicles.filter { cat == "all" || it.cat == cat }
+
+    /** The child's own vehicles ("My garage"). */
+    fun mine() = data.vehicles.filter { it.mine }
 }
 
 fun cap(s: String) = s.replaceFirstChar { it.uppercase() }

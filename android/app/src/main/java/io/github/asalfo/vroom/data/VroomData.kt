@@ -24,6 +24,8 @@ class Shape(
 
 class Vehicle(
     val id: String, val cat: String, val sound: String,
+    /** One of the child's own vehicles: it also shows in "My garage". */
+    val mine: Boolean,
     val name: L10n, val use: L10n,
     val parts: List<String>, val shapes: List<Shape>,
 ) {
@@ -58,6 +60,7 @@ class VroomData(
             val vehicles = json.getJSONArray("vehicles").objects().map { v ->
                 Vehicle(
                     id = v.getString("id"), cat = v.getString("cat"), sound = v.getString("sound"),
+                    mine = v.optBoolean("mine", false),
                     name = l10n(v.getJSONObject("name")), use = l10n(v.getJSONObject("use")),
                     parts = v.getJSONArray("parts").let { a -> List(a.length()) { a.getString(it) } },
                     shapes = v.getJSONArray("shapes").objects().map(::shape),
