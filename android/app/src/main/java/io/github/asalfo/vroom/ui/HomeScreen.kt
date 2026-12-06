@@ -90,6 +90,7 @@ fun HomeScreen() {
                 Triple("📦", "job", JobGreen) to Screen.Job,
                 Triple("👂", "listen", ListenGold) to Screen.Listen,
                 Triple("🎨", "paint", PaintBlue) to Screen.PaintPick,
+                Triple("🔢", "count", CountGreen) to Screen.Count,
             )
             val rows = games.chunked(if (landscape) 5 else 3)
             Column(

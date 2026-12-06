@@ -7,10 +7,10 @@ import vm from 'node:vm';
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(
-  readFileSync('js/data.js', 'utf8') + ';this.out = { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS };',
+  readFileSync('js/data.js', 'utf8') + ';this.out = { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS, NUMBERS };',
   ctx,
 );
-const { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS } = ctx.out;
+const { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS, NUMBERS } = ctx.out;
 
 // ---- tiny parser for the SVG fragments written with the helpers in data.js ----
 const DEFAULT_STROKE = '#2b2b2b', DEFAULT_WIDTH = 4;
@@ -86,8 +86,9 @@ const out = {
   parts: PARTS,
   soundFamilies: SOUND_FAMILIES,
   paints: PAINTS,
+  numbers: NUMBERS,
   vehicles: VEHICLES.map((v) => ({
-    id: v.id, cat: v.cat, mine: !!v.mine, sound: v.sound, name: v.name, use: v.use, parts: v.parts,
+    id: v.id, cat: v.cat, mine: !!v.mine, sound: v.sound, name: v.name, use: v.use, parts: v.parts, wheels: v.wheels,
     shapes: parseSvg(v.svg, v.id),
   })),
 };

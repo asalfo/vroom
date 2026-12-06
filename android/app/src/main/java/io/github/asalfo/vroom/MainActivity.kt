@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import io.github.asalfo.vroom.ui.ConfettiLayer
 import io.github.asalfo.vroom.ui.DetailScreen
 import io.github.asalfo.vroom.ui.ExploreScreen
+import io.github.asalfo.vroom.ui.CountScreen
 import io.github.asalfo.vroom.ui.GarageScreen
 import io.github.asalfo.vroom.ui.HomeScreen
 import io.github.asalfo.vroom.ui.JobScreen
@@ -61,6 +62,7 @@ class MainActivity : ComponentActivity() {
                             Screen.Garage -> GarageScreen()
                             Screen.Job -> JobScreen()
                             Screen.Listen -> ListenScreen()
+                            Screen.Count -> CountScreen()
                             Screen.PaintPick -> PaintPickScreen()
                             is Screen.Paint -> PaintScreen(s.id)
                             is Screen.Detail -> DetailScreen(s.id, s.garage)

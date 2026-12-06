@@ -30,6 +30,8 @@ class Vehicle(
     val mine: Boolean,
     val name: L10n, val use: L10n,
     val parts: List<String>, val shapes: List<Shape>,
+    /** The wheels you can see: centre x, y and radius. */
+    val wheels: List<FloatArray>,
 ) {
     val art: VehicleArt by lazy { VehicleArt(shapes) }
 
@@ -52,6 +54,7 @@ class Vehicle(
     fun painted(colors: Map<Int, String>) = Vehicle(
         PAINTED + id, cat, sound, mine, name, use, parts,
         shapes.mapIndexed { i, s -> if (paintRule[i] < 0) s else s.filled(colors[paintRule[i]] ?: WHITE) },
+        wheels,
     )
 
     companion object {
@@ -72,6 +75,8 @@ class VroomData(
     /** Sound → family of sounds that are alike (for "What's that sound?"). */
     val soundFamilies: Map<String, String>,
     val paints: List<Paint>,
+    /** The names of the numbers, from 1. */
+    val numbers: List<L10n>,
     val vehicles: List<Vehicle>,
 ) {
     fun vehicle(id: String) = vehicles.first { it.id == id }
@@ -97,11 +102,12 @@ class VroomData(
                     name = l10n(v.getJSONObject("name")), use = l10n(v.getJSONObject("use")),
                     parts = v.getJSONArray("parts").let { a -> List(a.length()) { a.getString(it) } },
                     shapes = v.getJSONArray("shapes").objects().map(::shape),
+                    wheels = v.getJSONArray("wheels").let { a -> List(a.length()) { i -> a.getJSONArray(i).let { w -> FloatArray(3) { w.getDouble(it).toFloat() } } } },
                 )
             }
             val families = json.getJSONObject("soundFamilies").let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
             val paints = json.getJSONArray("paints").objects().map { Paint(it.getString("hex"), l10n(it.getJSONObject("name"))) }
-            return VroomData(texts, categories, parts, families, paints, vehicles)
+            return VroomData(texts, categories, parts, families, paints, json.getJSONArray("numbers").objects().map(::l10n), vehicles)
         }
 
         private fun l10n(o: JSONObject): L10n = listOf("es", "fr", "en").associateWith { o.optString(it) }

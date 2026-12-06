@@ -24,6 +24,7 @@ sealed interface Screen {
     data object Job : Screen
     data object Listen : Screen
     data object PaintPick : Screen
+    data object Count : Screen
     data class Paint(val id: String) : Screen
     /** [garage]: opened from "My garage" (arrows and back stay there) rather than from Discover. */
     data class Detail(val id: String, val garage: Boolean = false) : Screen
@@ -164,6 +165,9 @@ class AppState(context: Context) {
         }
     } }
     private val paintedCache = mutableMapOf<String, Pair<Painting, Vehicle>>()
+
+    /** Counting: the biggest number so far; it grows with every right answer, up to 10. */
+    var countTop = 3
 
     /** The coloured bay to show first when the garage opens (just finished). */
     var garageShow: String? = null

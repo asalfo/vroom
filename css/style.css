@@ -35,7 +35,7 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .game:active { transform: translateY(5px); box-shadow: 0 3px 0 #0003; }
 .g1 { background: #4bb543; } .g2 { background: #ff8a00; } .g3 { background: #2f7fd6; } .g4 { background: #e0457b; }
 .g5 { background: #7b4fd6; } .g6 { background: #c0392b; }
-.g7 { background: #16907a; } .g8 { background: #b8860b; } .g9 { background: #0e8fae; }
+.g7 { background: #16907a; } .g8 { background: #b8860b; } .g9 { background: #0e8fae; } .g10 { background: #6f7f14; grid-column: 1 / -1; }
 
 /* chips & grid */
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
@@ -113,6 +113,7 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
   .game { font-size: 16px; min-height: 84px; border-radius: 22px; gap: 0; }
   .game span { font-size: 36px; }
   .home .road { display: none; }
+  .g10 { grid-column: auto; }
   .logo { font-size: 48px; }
   .big svg { max-height: 55vh; }
 }
@@ -266,4 +267,29 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 @media (orientation: landscape) {
   .paintarea { flex-direction: row; }
   .paints { grid-template-columns: repeat(4, 48px); gap: 10px 14px; }
+}
+
+/* count */
+.screen.count { height: 100vh; height: 100dvh; overflow: hidden; }
+.things { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.things > svg { width: 100%; height: 100%; }
+.things.many { display: grid; grid-template-columns: repeat(var(--c), var(--w)); gap: 10px; align-content: center; }
+.things.many .thing { position: relative; width: var(--w); height: calc(var(--w) * .75); overflow: hidden; background: #fff; border-radius: 16px; }
+.things.many .thing svg { width: 100%; height: 100%; display: block; }
+.things .thing { cursor: pointer; }
+.thing.on { animation: bump .4s; }
+g.thing.on { animation: none; }
+.thing .badge { display: none; }
+.thing.on .badge { display: inline; }
+.many .thing.on { background: #fff3c4; }
+.many .thing.on .badge { display: grid; place-items: center; position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: #ff8a00; color: #fff; font: 900 32px/1 inherit; font-size: 32px; font-style: normal; font-weight: bold; }
+.numbers { display: flex; justify-content: center; gap: 18px; padding: 12px 0 10px; }
+.number { width: 96px; height: 88px; font-size: 52px; font-weight: bold; }
+.number.next { background: #ffe066; animation: glow .8s ease-in-out infinite alternate; }
+.number.yes { background: #4bb543; color: #fff; }
+.number.wrong { animation: shake .4s; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .count .question { margin: -72px auto 8px; font-size: 22px; padding: 10px 18px; }
+  .number { height: 62px; font-size: 38px; }
+  .numbers { padding: 8px 0 6px; }
 }

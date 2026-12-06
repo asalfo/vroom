@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 
 /** The spoken question, as a big button that says it again. */
 @Composable
-private fun Question(text: String) {
+internal fun Question(text: String) {
     val app = LocalApp.current
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Chunky({ app.say(text) }, Modifier.padding(top = 4.dp, bottom = 10.dp), shape = RoundedCornerShape(26.dp)) {

@@ -98,6 +98,20 @@ const PAINTS = [
   { hex: '#ffffff', name: { es: 'blanco', fr: 'blanc', en: 'white' } },
 ];
 
+// ---------- numbers, from 1 ----------
+const NUMBERS = [
+  { es: 'uno', fr: 'un', en: 'one' },
+  { es: 'dos', fr: 'deux', en: 'two' },
+  { es: 'tres', fr: 'trois', en: 'three' },
+  { es: 'cuatro', fr: 'quatre', en: 'four' },
+  { es: 'cinco', fr: 'cinq', en: 'five' },
+  { es: 'seis', fr: 'six', en: 'six' },
+  { es: 'siete', fr: 'sept', en: 'seven' },
+  { es: 'ocho', fr: 'huit', en: 'eight' },
+  { es: 'nueve', fr: 'neuf', en: 'nine' },
+  { es: 'diez', fr: 'dix', en: 'ten' },
+];
+
 // ---------- interface texts (shared by the website and the Android app) ----------
 const TXT = {
   discover: { es: 'Descubrir', fr: 'Découvrir', en: 'Discover' },
@@ -136,6 +150,11 @@ const TXT = {
   paint: { es: 'Colorear', fr: 'Colorier', en: 'Colouring' },
   paintGo: { es: '¡Vamos a colorear {n}!', fr: 'On colorie {n} !', en: "Let's colour the {n}!" },
   paintDone: { es: '¡Qué bonito! Ya está en tu garaje.', fr: "Que c'est beau ! C'est dans ton garage.", en: 'So pretty! It is in your garage.' },
+  // counting
+  count: { es: 'Contar', fr: 'Compter', en: 'Count' },
+  howMany: { es: '¿Cuántos vehículos hay?', fr: 'Combien de véhicules y a-t-il ?', en: 'How many vehicles are there?' },
+  howManyWheels: { es: '¿Cuántas ruedas ves?', fr: 'Combien de roues vois-tu ?', en: 'How many wheels can you see?' },
+  countAgain: { es: '¡Cuenta otra vez, tocando con el dedo!', fr: 'Compte encore, en touchant avec le doigt !', en: 'Count again, touching with your finger!' },
   // workshop game
   workshop: { es: 'El taller', fr: "L'atelier", en: 'The workshop' },
   arrives: { es: '¡Hola! Aquí llega {n}.', fr: 'Bonjour ! Voici {n}.', en: 'Hello! Here comes the {n}.' },
@@ -871,4 +890,16 @@ const VEHICLES = [
 for (const v of VEHICLES) {
   v.parts = [...new Set([...v.svg.matchAll(/data-part="(\w+)"/g)].map((m) => m[1]))];
   for (const p of v.parts) if (!PARTS[p]) console.warn(`Vehicle ${v.id}: part "${p}" missing in PARTS`);
+}
+
+// the wheels you can see in each drawing, [cx, cy, r], for the counting game
+// (none for the roller and the combine: their drum and reel look like one more wheel)
+for (const v of VEHICLES) {
+  const inside = [...v.svg.matchAll(/<g class="part" data-part="wheel">([\s\S]*?)<\/g>/g)].map((m) => m[1]).join('');
+  const circles = [...inside.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+  v.wheels = [];
+  if (['roller', 'combine'].includes(v.id)) continue;
+  for (const c of circles.sort((a, b) => b[2] - a[2])) {
+    if (!v.wheels.some((w) => Math.hypot(w[0] - c[0], w[1] - c[1]) < w[2])) v.wheels.push(c); // not the hub of a bigger one
+  }
 }

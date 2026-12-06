@@ -170,13 +170,14 @@ function home() {
       <button class="game g7" data-go="job"><span>📦</span><b>${t('job')}</b></button>
       <button class="game g8" data-go="listen"><span>👂</span><b>${t('listen')}</b></button>
       <button class="game g9" data-go="paint"><span>🎨</span><b>${t('paint')}</b></button>
+      <button class="game g10" data-go="count"><span>🔢</span><b>${t('count')}</b></button>
     </nav>`;
   bindBack(() => go(settings));
   app.querySelector('.logo').onclick = () => say(hello());
   app.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => {
     S.lang = b.dataset.lang; save(); home(); say(hello());
   }));
-  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job, listen, paint: paintPick };
+  const screens = { discover: explore, puzzle: puzzlePick, quiz, parts: partsQuiz, workshop, garage, job, listen, paint: paintPick, count };
   app.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => {
     say(b.querySelector('b').textContent);
     go(screens[b.dataset.go]);
@@ -634,6 +635,80 @@ function paint(id) {
     say(t('paintDone'));
   });
   say(t('paintGo').replace('{n}', vName(v)));
+}
+
+// ======================================================================
+// COUNT — touch the vehicles (or the wheels) one by one, then the right number
+// ======================================================================
+let countTop = 3, lastCount = ''; // the biggest number so far: it grows with every right answer, up to 10
+function count() {
+  let n, v, wheels;
+  do {
+    wheels = Math.random() < 0.4;
+    if (wheels) { // choose the number first: most vehicles show two wheels
+      n = pick([2, 3, 4].filter((k) => k <= countTop));
+      v = pick(VEHICLES.filter((x) => x.wheels.length === n));
+    } else {
+      n = 1 + Math.floor(Math.random() * countTop);
+      v = pick(VEHICLES);
+    }
+  } while (lastCount === `${wheels}${n}`);
+  lastCount = `${wheels}${n}`;
+  const near = shuffle([n - 2, n - 1, n + 1, n + 2].filter((k) => k >= 1 && k <= 10)).slice(0, 2);
+  const answers = [n, ...near].sort((a, b) => a - b);
+  const word = (k) => cap(NUMBERS[k - 1][S.lang]);
+  const q = t(wheels ? 'howManyWheels' : 'howMany');
+  const spots = wheels ? v.wheels.map(([cx, cy, r]) => `<g class="thing"><circle cx="${cx}" cy="${cy}" r="${Math.max(r, 26)}" fill="#fff" fill-opacity="0" stroke="none" pointer-events="all"/><g class="badge" stroke="none"><circle cx="${cx}" cy="${cy}" r="24" fill="#ff8a00"/><text x="${cx}" y="${cy + 12}" font-size="34" font-weight="bold" text-anchor="middle" fill="#fff"></text></g></g>`).join('') : '';
+  app.className = 'screen count';
+  app.innerHTML = `${topbar(true)}
+    <button class="question" data-q>🔊 ${q}</button>
+    <div class="things">${wheels ? svgOf(v).replace('</svg>', spots + '</svg>')
+      : Array(n).fill(`<button class="thing">${svgOf(v)}<i class="badge"></i></button>`).join('')}</div>
+    <div class="numbers">${answers.map((k) => `<button class="btn number" data-n="${k}">${k}</button>`).join('')}</div>`;
+  bindBack(() => go(home));
+  app.querySelector('[data-q]').onclick = () => say(q);
+  const area = app.querySelector('.things'), things = [...area.querySelectorAll('.thing')];
+  if (!wheels) { // as many columns as make the pictures biggest
+    const fit = () => {
+      let best = [0, 1];
+      for (let c = 1; c <= n; c++) {
+        const w = Math.min(area.clientWidth / c, (area.clientHeight / Math.ceil(n / c)) * (4 / 3));
+        if (w > best[0] + 0.5) best = [w, c];
+      }
+      area.style.setProperty('--w', `${Math.floor(best[0]) - 10}px`);
+      area.style.setProperty('--c', best[1]);
+    };
+    area.classList.add('many');
+    fit();
+    new ResizeObserver(fit).observe(area);
+  }
+  let counted = 0, done = false;
+  const clear = () => { counted = 0; things.forEach((x) => x.classList.remove('on')); app.querySelectorAll('.number').forEach((b) => b.classList.remove('next')); };
+  things.forEach((x) => (x.onclick = () => {
+    if (done || x.classList.contains('on')) return;
+    x.classList.add('on');
+    (x.querySelector('text') || x.querySelector('.badge')).textContent = ++counted;
+    Sound.play('pop'); say(word(counted));
+    if (counted === n) app.querySelector(`[data-n="${n}"]`).classList.add('next');
+  }));
+  app.querySelectorAll('.number').forEach((b) => (b.onclick = () => {
+    if (done) return;
+    const k = +b.dataset.n;
+    if (k === n) {
+      done = true;
+      countTop = Math.min(10, countTop + 1);
+      b.classList.remove('next'); b.classList.add('yes');
+      Sound.play('win'); confetti(25); addStar();
+      say(word(k)); say(bravo(), S.lang, true);
+      setTimeout(() => b.isConnected && count(), 2800);
+    } else {
+      b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
+      Sound.play('oops');
+      clear();
+      say(word(k)); say(t('countAgain'), S.lang, true);
+    }
+  }));
+  say(q);
 }
 
 // ======================================================================
