@@ -156,7 +156,7 @@ private class Job(val v: Vehicle, val problems: List<Problem>, val part: String?
 }
 
 private val NO_ENGINE = setOf("bicycle", "kickscooter")
-private val NOT_IN_GARAGE = setOf("train", "tram", "snowplow") // rails, or a snowy scene drawn behind it
+private val NOT_IN_GARAGE = setOf("train", "tram", "metro", "snowplow") // rails, or a snowy scene drawn behind it
 // parts that can break and be swapped in the big repair (not the whole body)
 private val BREAKABLE = setOf(
     "wheel", "engine", "exhaust", "bucket", "hook", "ladder", "hose", "siren", "window", "door", "headlight", "bin",

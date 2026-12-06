@@ -987,7 +987,7 @@ const PROBLEMS = {
   fuel: { key: 'pFuel', tool: 'fuel' },
 };
 const NO_ENGINE = ['bicycle', 'kickscooter'];
-const NOT_IN_GARAGE = ['train', 'tram', 'snowplow']; // rails, or a snowy scene drawn behind it
+const NOT_IN_GARAGE = ['train', 'tram', 'metro', 'snowplow']; // rails, or a snowy scene drawn behind it
 const SVGNS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
