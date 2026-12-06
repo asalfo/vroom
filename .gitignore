@@ -12,3 +12,6 @@ android/.idea/
 keystore.properties
 *.jks
 *.keystore
+*.aab
+*.apk
+android/app/release/

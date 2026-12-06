@@ -107,9 +107,13 @@ fun HomeScreen() {
                                 Modifier.weight(1f).fillMaxHeight(),
                                 color = color, shape = RoundedCornerShape(30.dp), depth = 8.dp,
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(icon, style = big(if (short) 32 else 52))
-                                    Text(app.t(key), style = big(if (short) 16 else 19, Color.White), textAlign = TextAlign.Center)
+                                // small screens: smaller icon and text, so that nothing is cut
+                                BoxWithConstraints(contentAlignment = Alignment.Center) {
+                                    val small = short || maxHeight < 104.dp
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(icon, style = big(if (small) 32 else 52))
+                                        Text(app.t(key), style = big(if (short) 16 else if (small) 17 else 19, Color.White), textAlign = TextAlign.Center)
+                                    }
                                 }
                             }
                         }

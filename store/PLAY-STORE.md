@@ -16,6 +16,11 @@ Default language: **Spanish (es-ES)**. Add French (fr-FR) and English (en-GB) as
 > 🧩 **Puzle:** tres niveles (fácil, medio y difícil) para reconstruir cada vehículo.
 > ❓ **¿Dónde está?:** escucha la pregunta y encuentra el vehículo correcto.
 > 👆 **Las partes:** encuentra la parte que te piden.
+> 📦 **A trabajar:** conduce la carretilla, el tractor, el volquete, la excavadora y la cosechadora.
+> 🔧 **El taller:** arregla los vehículos que llegan averiados.
+> 👂 **¿Qué suena?**, 🎨 **Colorear**, 🔢 **Contar** y 🃏 **Parejas.**
+>
+> 👨‍👩‍👧 **Para las familias:** grabad los nombres con vuestra propia voz y elegid cuánto tiempo se puede jugar.
 >
 > 🗣️ Todo se dice en voz alta en **español, francés e inglés**: no hace falta saber leer.
 > 🔊 Cada vehículo tiene su sonido: motores, sirenas, bocinas, campanas…
@@ -34,6 +39,11 @@ Default language: **Spanish (es-ES)**. Add French (fr-FR) and English (en-GB) as
 > 🧩 **Puzzle :** trois niveaux (facile, moyen, difficile) pour reconstruire chaque véhicule.
 > ❓ **Où est-il ? :** écoute la question et trouve le bon véhicule.
 > 👆 **Les parties :** trouve la partie demandée.
+> 📦 **Au travail :** conduis le chariot élévateur, le tracteur, le camion-benne, la pelleteuse et la moissonneuse.
+> 🔧 **L'atelier :** répare les véhicules en panne.
+> 👂 **Quel est ce bruit ?**, 🎨 **Colorier**, 🔢 **Compter** et 🃏 **Les paires.**
+>
+> 👨‍👩‍👧 **Pour les familles :** enregistrez les noms avec votre propre voix et choisissez le temps de jeu.
 >
 > 🗣️ Tout est dit à voix haute en **espagnol, français et anglais** : pas besoin de savoir lire.
 > 🔊 Chaque véhicule a son bruit : moteurs, sirènes, klaxons, cloches…
@@ -52,6 +62,11 @@ Default language: **Spanish (es-ES)**. Add French (fr-FR) and English (en-GB) as
 > 🧩 **Puzzle:** three levels (easy, medium, hard) to rebuild each vehicle.
 > ❓ **Where is it?:** listen to the question and find the right vehicle.
 > 👆 **The parts:** find the part you are asked for.
+> 📦 **Let's work:** drive the forklift, the tractor, the dump truck, the excavator and the combine harvester.
+> 🔧 **The workshop:** repair the vehicles that break down.
+> 👂 **What's that sound?**, 🎨 **Colouring**, 🔢 **Count** and 🃏 **Pairs.**
+>
+> 👨‍👩‍👧 **For families:** record the names in your own voice and choose how long to play.
 >
 > 🗣️ Everything is spoken aloud in **Spanish, French and English**, so no reading needed.
 > 🔊 Every vehicle has its own sound: engines, sirens, horns, bells…
@@ -63,8 +78,9 @@ Default language: **Spanish (es-ES)**. Add French (fr-FR) and English (en-GB) as
 | Asset | Size | File |
 |---|---|---|
 | App icon | 512 × 512 PNG | `icons/icon-512.png` |
-| Feature graphic | 1024 × 500 PNG | `store/feature-graphic.png` |
-| Phone screenshots | 2–8, portrait | `store/screenshots/` |
+| Feature graphic | 1024 × 500 JPEG | `store/feature-graphic.jpg` |
+| Phone screenshots | 1080 × 1920 | `store/screenshots/phone-*.jpg` |
+| 7" and 10" tablet screenshots | 2560 × 1440 | `store/screenshots/tablet-*.jpg` |
 
 ## Answers for Play Console forms
 - **App category:** Education (or Games → Educational)
