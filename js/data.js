@@ -77,7 +77,18 @@ const TXT = {
   tWrench: { es: 'la llave inglesa', fr: 'la clé à molette', en: 'wrench' },
   tFuel: { es: 'la gasolina', fr: "l'essence", en: 'fuel can' },
   useTool: { es: '¡Esa no! Usa {n}.', fr: 'Pas ça ! Prends {n}.', en: 'Not that one! Use the {n}.' },
-  fixed: { es: '¡Arreglado! ¡Adiós, {n}!', fr: 'Réparé ! Au revoir, {n} !', en: 'All fixed! Bye bye, {n}!' },
+  fixed: { es: '¡Arreglado! {N} ya funciona.', fr: 'Réparé ! {N} marche de nouveau !', en: 'All fixed! The {n} works again!' },
+  // big repair: diagnose, pick the spare part, take the old one off, fit the new one, tighten the bolts
+  broken: { es: '¡Algo no funciona! Busca el problema con la lupa.', fr: 'Quelque chose ne marche pas ! Cherche le problème avec la loupe.', en: 'Something is broken! Find the problem with the magnifying glass.' },
+  tLens: { es: 'la lupa', fr: 'la loupe', en: 'magnifying glass' },
+  found: { es: '¡Aquí está el problema: {n}!', fr: 'Voilà le problème : {n} !', en: 'Here is the problem: the {n}!' },
+  mustChange: { es: 'Hay que cambiar {n}.', fr: 'Il faut changer {n}.', en: 'We need to change the {n}.' },
+  pickSpare: { es: '¿Qué repuesto necesitamos?', fr: 'Quelle pièce faut-il ?', en: 'Which spare part do we need?' },
+  needN: { es: 'Necesitamos {n}.', fr: 'Il nous faut {n}.', en: 'We need the {n}.' },
+  thatsIt: { es: '¡Sí! ¡Eso es!', fr: "Oui ! C'est ça !", en: "Yes! That's it!" },
+  removeOld: { es: 'Primero, quita la pieza rota. ¡Llévala a la basura!', fr: "D'abord, enlève la pièce cassée. Mets-la à la poubelle !", en: 'First, take off the broken part. Put it in the bin!' },
+  mountNew: { es: 'Ahora pon la pieza nueva en su sitio.', fr: 'Maintenant, mets la pièce neuve à sa place.', en: 'Now put the new part in its place.' },
+  tighten: { es: '¡Aprieta los tornillos con la llave!', fr: 'Serre les vis avec la clé !', en: 'Tighten the bolts with the wrench!' },
 };
 
 // ---------- parts dictionary ---------- (pl: plural → "where ARE the …")

@@ -38,6 +38,7 @@ if ('speechSynthesis' in window) {
   load();
   speechSynthesis.onvoiceschanged = load;
 }
+let sayTimer = null, sayWaiting = [];
 function say(text, lang = S.lang, queue = false) {
   if (!('speechSynthesis' in window)) return;
   const code = LANGS.find((l) => l.id === lang).code;
@@ -48,8 +49,14 @@ function say(text, lang = S.lang, queue = false) {
     voices.find((v) => v.lang.toLowerCase().startsWith(lang)) || null;
   u.rate = 0.85;
   u.pitch = 1.15;
-  if (!queue) speechSynthesis.cancel();
-  setTimeout(() => speechSynthesis.speak(u), queue ? 0 : 60);
+  // a new phrase cuts the current one; queued phrases wait their turn, in order
+  if (!queue) {
+    speechSynthesis.cancel();
+    clearTimeout(sayTimer);
+    sayWaiting = [u];
+    sayTimer = setTimeout(() => { sayTimer = null; sayWaiting.forEach((w) => speechSynthesis.speak(w)); sayWaiting = []; }, 60);
+  } else if (sayTimer) sayWaiting.push(u);
+  else speechSynthesis.speak(u);
 }
 
 // ---------- small UI helpers ----------
@@ -438,6 +445,35 @@ const svgEl = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let shopRun = 0;
 
+// parts that can break and be swapped in the big repair (not the whole body)
+const BREAKABLE = ['wheel', 'engine', 'exhaust', 'bucket', 'hook', 'ladder', 'hose', 'siren', 'window', 'door', 'headlight', 'bin',
+  'sign', 'seat', 'handlebar', 'pedals', 'reel', 'pipe', 'forks', 'roller', 'blade', 'loader', 'suspension', 'drum'];
+
+/** A button that says something when tapped and can be dragged (a copy of [icon] follows the finger). */
+function draggable(el, { icon, onTap, onStart, onMove, onDrop }) {
+  let down = null, ghost = null;
+  el.style.touchAction = 'none';
+  el.onpointerdown = (e) => { down = { x: e.clientX, y: e.clientY }; try { el.setPointerCapture(e.pointerId); } catch {} };
+  el.onpointermove = (e) => {
+    if (!down) return;
+    if (!ghost && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) {
+      ghost = document.createElement('div');
+      ghost.className = 'tool-drag';
+      ghost.innerHTML = icon();
+      document.body.appendChild(ghost);
+      el.classList.add('dim');
+      onStart?.();
+    }
+    if (ghost) { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; onMove?.(e.clientX, e.clientY); }
+  };
+  el.onpointerup = (e) => {
+    if (!down) return;
+    down = null;
+    if (ghost) { ghost.remove(); ghost = null; el.classList.remove('dim'); onDrop?.(e.clientX, e.clientY); } else onTap?.();
+  };
+  el.onpointercancel = () => { down = null; ghost?.remove(); ghost = null; el.classList.remove('dim'); };
+}
+
 function workshop() {
   const run = ++shopRun;
   const alive = () => run === shopRun && app.classList.contains('workshop');
@@ -455,22 +491,26 @@ function workshop() {
           <line class="needle" x1="50" y1="56" x2="50" y2="22"/><circle cx="50" cy="56" r="5" fill="#2b2b2b"/>
         </svg>
       </div>
-      <div class="toolbox">${Object.entries(TOOLS).map(([k, tl]) => `<button class="tool" data-tool="${k}" aria-label="${t(tl.key)}">${tl.icon}</button>`).join('')}</div>
+      <div class="toolbox"></div>
     </div>`;
   bindBack(() => go(home));
 
   const carBox = app.querySelector('.car');
+  const box = app.querySelector('.toolbox');
   const gauge = app.querySelector('.gauge');
   const needle = gauge.querySelector('.needle');
   let number = 0, last = null, job = null, hintTimer = null, lastScrub = 0;
   const pending = () => job.problems.filter((p) => !job.fixed.includes(p));
+  const partName = () => pName(job.part);
 
   function start() {
     const v = pick(VEHICLES.filter((x) => x.parts.includes('wheel') && !NOT_IN_GARAGE.includes(x.id) && x.id !== last));
     last = v.id;
+    // every other customer (after the first) needs a big repair: a broken part to swap
+    const repair = number % 2 === 1;
     const possible = Object.keys(PROBLEMS).filter((p) => p === 'flat' || p === 'dirty' || !NO_ENGINE.includes(v.id));
     const count = number < 2 ? 1 : 1 + Math.floor(Math.random() * 3);
-    job = { v, problems: shuffle(possible).slice(0, count), fixed: [], fixing: [], arrived: false, mud: [] };
+    job = { v, repair, problems: repair ? [] : shuffle(possible).slice(0, count), fixed: [], fixing: [], arrived: false, mud: [] };
 
     carBox.style.transition = 'none';
     carBox.style.transform = 'translateX(-130%)';
@@ -508,6 +548,7 @@ function workshop() {
     gauge.classList.toggle('hidden', !job.problems.includes('fuel'));
     needle.style.transition = 'none';
     needle.style.transform = 'rotate(-90deg)';
+    if (repair) breakPart(); else toolsPanel();
 
     // drive in with its own sound, then tell what's wrong
     Sound.play(v.sound);
@@ -517,21 +558,39 @@ function workshop() {
     later(() => {
       job.arrived = true;
       say(t('arrives').replace('{n}', vName(v)));
-      job.problems.forEach((p) => say(t(PROBLEMS[p].key), S.lang, true));
+      if (repair) say(t('broken'), S.lang, true);
+      else job.problems.forEach((p) => say(t(PROBLEMS[p].key), S.lang, true));
       armHint();
     }, 1600);
   }
 
-  // stuck for a while? the right tool bounces and the problem is said again
+  // stuck for a while? the right tool bounces and the instruction is said again
   function armHint() {
     clearTimeout(hintTimer);
-    app.querySelectorAll('.tool.bounce').forEach((x) => x.classList.remove('bounce'));
-    if (!job.arrived || !pending().length) return;
+    app.querySelectorAll('.bounce').forEach((x) => x.classList.remove('bounce'));
+    if (!job.arrived || job.done) return;
     hintTimer = later(() => {
+      if (job.repair) return job.hint?.();
       const p = pending()[0];
-      app.querySelector(`[data-tool=${PROBLEMS[p].tool}]`).classList.add('bounce');
+      if (!p) return;
+      box.querySelector(`[data-tool=${PROBLEMS[p].tool}]`)?.classList.add('bounce');
       say(t(PROBLEMS[p].key));
     }, 9000);
+  }
+
+  // ---------- quick fixes: pump, sponge, wrench, fuel ----------
+  function toolsPanel() {
+    box.innerHTML = Object.entries(TOOLS).map(([k, tl]) => `<button class="tool" data-tool="${k}" aria-label="${t(tl.key)}">${tl.icon}</button>`).join('');
+    box.querySelectorAll('.tool').forEach((btn) => {
+      const tool = btn.dataset.tool;
+      draggable(btn, {
+        icon: () => TOOLS[tool].icon,
+        onTap: () => { armHint(); say(t(TOOLS[tool].key)); },
+        onStart: armHint,
+        onMove: (x, y) => tool === 'sponge' && scrub(x, y),
+        onDrop: (x, y) => drop(tool, x, y),
+      });
+    });
   }
 
   async function fix(p) {
@@ -556,11 +615,12 @@ function workshop() {
 
   // everything fixed: celebrate and wave goodbye
   function finish() {
+    job.done = true;
     clearTimeout(hintTimer);
     const v = job.v;
     later(() => {
       Sound.play('win'); confetti(); addStar();
-      say(bravo()); say(t('fixed').replace('{n}', vName(v)), S.lang, true);
+      say(bravo()); say(t('fixed').replace('{N}', cap(vName(v))).replace('{n}', vName(v)), S.lang, true);
       later(() => {
         Sound.play(v.sound);
         carBox.style.transition = 'transform 1.5s ease-in-out';
@@ -570,13 +630,16 @@ function workshop() {
     }, 500);
   }
 
+  /** Screen point → drawing coordinates. */
+  const toSvg = (cx, cy) => {
+    const ctm = job.svg.getScreenCTM();
+    return ctm ? new DOMPoint(cx, cy).matrixTransform(ctm.inverse()) : null;
+  };
   /** Where a screen point falls on the vehicle drawing, or null if off the vehicle. */
   function onCar(cx, cy) {
-    const ctm = job.svg.getScreenCTM();
-    if (!ctm) return null;
-    const q = new DOMPoint(cx, cy).matrixTransform(ctm.inverse());
+    const q = toSvg(cx, cy);
     const b = job.box, m = 30;
-    return q.x > b.x - m && q.x < b.x + b.width + m && q.y > b.y - m && q.y < b.y + b.height + m ? q : null;
+    return q && q.x > b.x - m && q.x < b.x + b.width + m && q.y > b.y - m && q.y < b.y + b.height + m ? q : null;
   }
 
   function scrub(cx, cy) {
@@ -609,32 +672,234 @@ function workshop() {
     }
   }
 
-  // tools: tap = say its name, drag = carry it onto the vehicle
-  app.querySelectorAll('.tool').forEach((btn) => {
-    const tool = btn.dataset.tool;
-    let down = null, ghost = null;
-    const place = (e) => { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; };
-    btn.onpointerdown = (e) => { down = { x: e.clientX, y: e.clientY }; try { btn.setPointerCapture(e.pointerId); } catch {} };
-    btn.onpointermove = (e) => {
-      if (!down) return;
-      if (!ghost && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) {
-        ghost = document.createElement('div');
-        ghost.className = 'tool-drag';
-        ghost.innerHTML = TOOLS[tool].icon;
-        document.body.appendChild(ghost);
-        btn.classList.add('dim');
-        armHint();
+  // ---------- big repair: diagnose → spare part → take off → fit → tighten ----------
+  const partGroups = (svg = job.svg) => [...svg.querySelectorAll(`.part[data-part="${job.part}"]`)];
+  const union = (els) => {
+    const bs = els.map((g) => g.getBBox());
+    const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y));
+    return { x, y, width: Math.max(...bs.map((b) => b.x + b.width)) - x, height: Math.max(...bs.map((b) => b.y + b.height)) - y };
+  };
+  /** A small picture of one part of the current vehicle, new and shiny. */
+  // [one]: just one of its pieces (one wheel, one window), so it shows big on a small card
+  const partPicture = (part, one = false) => {
+    const key = part + (one ? '1' : '');
+    if (job.pics?.[key]) return job.pics[key];
+    const groups = [...job.svg.querySelectorAll(`.part[data-part="${part}"]`)];
+    let els = groups.flatMap((g) => [...g.children]);
+    if (one) {
+      const big = els.map((e) => [e, e.getBBox()]).sort((a, c) => c[1].width * c[1].height - a[1].width * a[1].height)[0][1];
+      els = els.filter((e) => {
+        const r = e.getBBox(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+        return cx >= big.x - 5 && cx <= big.x + big.width + 5 && cy >= big.y - 5 && cy <= big.y + big.height + 5;
+      });
+    }
+    const b = union(els);
+    const m = 6;
+    job.pics = job.pics || {};
+    return (job.pics[key] = `<svg class="spare-pic" viewBox="${b.x - m} ${b.y - m} ${b.width + 2 * m} ${b.height + 2 * m}" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${els.map((e) => e.outerHTML).join('')}</svg>`);
+  };
+
+  function breakPart() {
+    const options = job.v.parts.filter((p) => BREAKABLE.includes(p));
+    job.part = pick(options.length ? options : ['wheel']);
+    partPicture(job.part); partPicture(job.part, true); // keep pictures of it before it gets taken off
+    const groups = partGroups();
+    groups.forEach((g) => g.classList.add('broken'));
+    // cracks across the broken part
+    const b = (job.partBox = union(groups));
+    const crack = (job.crack = svgEl('g', { class: 'crack' }));
+    for (const g of groups) {
+      const gb = g.getBBox();
+      const x0 = gb.x + gb.width * 0.25, y0 = gb.y + gb.height * 0.2, w = gb.width * 0.5, h = gb.height * 0.6;
+      crack.appendChild(svgEl('path', { d: `M${x0} ${y0} l${w * 0.35} ${h * 0.3} l${-w * 0.2} ${h * 0.15} l${w * 0.6} ${h * 0.55}`, fill: 'none', stroke: '#2b2b2b', 'stroke-width': 3 }));
+    }
+    job.svg.appendChild(crack);
+    job.stage = 'diagnose';
+    job.hint = () => { box.querySelector('[data-lens]')?.classList.add('bounce'); say(t('broken')); };
+    box.innerHTML = `<button class="tool" data-lens aria-label="${t('tLens')}">🔍</button>`;
+    draggable(box.querySelector('[data-lens]'), {
+      icon: () => '🔍',
+      onTap: () => { armHint(); say(t('tLens')); },
+      onStart: armHint,
+      onMove: (x, y) => look(x, y),
+      onDrop: (x, y) => look(x, y),
+    });
+    job.partCentre = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  }
+
+  /** Is the screen point over the broken part? (the magnifying glass sits just above the finger) */
+  function overPart(cx, cy, slack = 12) {
+    for (const [dx, dy] of [[0, 0], [0, -40]]) {
+      const q = toSvg(cx + dx, cy + dy);
+      if (!q) continue;
+      for (const g of partGroups()) {
+        const b = g.getBBox();
+        if (q.x > b.x - slack && q.x < b.x + b.width + slack && q.y > b.y - slack && q.y < b.y + b.height + slack) return true;
       }
-      if (ghost) { place(e); if (tool === 'sponge') scrub(e.clientX, e.clientY); }
+    }
+    return false;
+  }
+
+  function look(cx, cy) {
+    if (!job.arrived || job.stage !== 'diagnose' || !overPart(cx, cy)) return;
+    job.stage = 'found';
+    document.querySelector('.tool-drag')?.remove();
+    partGroups().forEach((g) => g.classList.add('found'));
+    Sound.play('beep');
+    say(t('found').replace('{n}', partName()));
+    say(t('mustChange').replace('{n}', partName()), S.lang, true);
+    armHint();
+    later(sparesPanel, 3000);
+  }
+
+  function sparesPanel() {
+    job.stage = 'spares';
+    partGroups().forEach((g) => g.classList.remove('found'));
+    const others = shuffle(job.v.parts.filter((p) => p !== job.part)).slice(0, 2);
+    const cards = shuffle([job.part, ...others]);
+    box.innerHTML = cards.map((p) => `<button class="tool spare" data-spare="${p}" aria-label="${pName(p)}">${partPicture(p, true)}</button>`).join('');
+    job.hint = () => { box.querySelector(`[data-spare="${job.part}"]`)?.classList.add('bounce'); say(t('pickSpare')); };
+    say(t('pickSpare'));
+    armHint();
+    box.querySelectorAll('[data-spare]').forEach((btn) => (btn.onclick = () => {
+      if (job.stage !== 'spares') return;
+      armHint();
+      const p = btn.dataset.spare;
+      if (p === job.part) {
+        Sound.play('pop');
+        btn.classList.add('right');
+        say(t('thatsIt')); say(cap(partName()), S.lang, true);
+        job.stage = 'picked';
+        later(removePanel, 2200);
+      } else {
+        btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+        Sound.play('oops');
+        say(t('thatIs').replace('{n}', pName(p))); say(t('needN').replace('{n}', partName()), S.lang, true);
+      }
+    }));
+  }
+
+  function removePanel() {
+    job.stage = 'remove';
+    // the bin stands in the garage; the new part waits in the toolbox
+    box.innerHTML = `<div class="tool spare waiting">${partPicture(job.part, true)}</div>`;
+    const trash = document.createElement('div');
+    trash.className = 'trash';
+    trash.textContent = '🗑️';
+    app.querySelector('.garage').appendChild(trash);
+    job.hint = () => { trash.classList.add('bounce'); partGroups().forEach((g) => g.classList.add('found')); say(t('removeOld')); };
+    say(t('removeOld'));
+    armHint();
+    // drag the broken part itself off the vehicle
+    const groups = partGroups();
+    const layer = svgEl('g', { class: 'old' });
+    groups.forEach((g) => layer.appendChild(g));
+    layer.appendChild(job.crack);
+    job.svg.appendChild(layer);
+    let from = null;
+    job.svg.style.touchAction = 'none';
+    layer.onpointerdown = (e) => {
+      if (job.stage !== 'remove') return;
+      from = toSvg(e.clientX, e.clientY);
+      try { layer.setPointerCapture(e.pointerId); } catch {}
+      layer.classList.add('lifted');
+      groups.forEach((g) => g.classList.remove('found'));
+      armHint();
     };
-    btn.onpointerup = (e) => {
-      if (!down) return;
-      down = null;
-      if (ghost) { ghost.remove(); ghost = null; btn.classList.remove('dim'); drop(tool, e.clientX, e.clientY); }
-      else { armHint(); say(t(TOOLS[tool].key)); }
+    layer.onpointermove = (e) => {
+      if (!from) return;
+      const q = toSvg(e.clientX, e.clientY);
+      layer.setAttribute('transform', `translate(${q.x - from.x} ${q.y - from.y})`);
     };
-    btn.onpointercancel = () => { down = null; ghost?.remove(); ghost = null; btn.classList.remove('dim'); };
-  });
+    layer.onpointerup = layer.onpointercancel = (e) => {
+      if (!from) return;
+      const q = toSvg(e.clientX, e.clientY);
+      const moved = Math.hypot(q.x - from.x, q.y - from.y);
+      const tr = trash.getBoundingClientRect();
+      const inTrash = e.clientX > tr.left - 30 && e.clientX < tr.right + 30 && e.clientY > tr.top - 30 && e.clientY < tr.bottom + 30;
+      from = null;
+      layer.classList.remove('lifted');
+      if (inTrash || moved > 90) {
+        // away it goes
+        job.stage = 'removed';
+        Sound.play('clank');
+        layer.classList.add('gone');
+        trash.classList.add('gulp');
+        later(() => { layer.remove(); trash.remove(); mountPanel(); }, 700);
+      } else {
+        layer.setAttribute('transform', '');
+      }
+    };
+  }
+
+  function mountPanel() {
+    job.stage = 'mount';
+    // the empty spot, drawn as a dashed outline
+    const slot = (job.slot = svgEl('g', { class: 'slot' }));
+    slot.innerHTML = partPicture(job.part).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+    job.svg.appendChild(slot);
+    box.innerHTML = `<button class="tool spare" data-new aria-label="${partName()}">${partPicture(job.part, true)}</button>`;
+    const btn = box.querySelector('[data-new]');
+    job.hint = () => { btn.classList.add('bounce'); slot.classList.add('pulse'); say(t('mountNew')); };
+    say(t('mountNew'));
+    armHint();
+    draggable(btn, {
+      icon: () => partPicture(job.part, true),
+      onTap: () => { armHint(); say(cap(partName())); },
+      onStart: armHint,
+      onDrop: (x, y) => {
+        armHint();
+        const r = slot.getBoundingClientRect();
+        const near = x > r.left - 50 && x < r.right + 50 && y > r.top - 70 && y < r.bottom + 50;
+        if (!near) return;
+        job.stage = 'mounted';
+        Sound.play('pop');
+        slot.remove();
+        const fresh = svgEl('g', { class: 'newpart' });
+        fresh.innerHTML = partPicture(job.part).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+        job.svg.appendChild(fresh);
+        box.innerHTML = '<div class="tool">🔧</div>';
+        later(boltsStage, 700);
+      },
+    });
+  }
+
+  function boltsStage() {
+    job.stage = 'bolts';
+    // a bolt on each big piece of the part (each wheel...), at least two
+    const b = job.partBox;
+    const pieces = [...job.svg.querySelectorAll('.newpart > *')].map((e) => e.getBBox())
+      .filter((r) => r.width * r.height > b.width * b.height * 0.02).sort((p, q) => q.width * q.height - p.width * p.height);
+    const spots = [];
+    for (const r of pieces) {
+      const c = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      if (spots.every((s) => Math.hypot(s.x - c.x, s.y - c.y) > 30)) spots.push(c);
+      if (spots.length === 3) break;
+    }
+    if (spots.length < 2) {
+      spots.length = 0;
+      const cy = b.y + b.height / 2;
+      spots.push({ x: b.x + b.width * 0.25, y: cy }, { x: b.x + b.width * 0.75, y: cy });
+    }
+    const size = Math.max(11, Math.min(18, Math.max(b.width, b.height) * 0.14));
+    let left = spots.length;
+    job.hint = () => { job.svg.querySelectorAll('.bolt:not(.tight)').forEach((x) => x.classList.add('pulse')); say(t('tighten')); };
+    say(t('tighten'));
+    armHint();
+    for (const s of spots) {
+      const g = svgEl('g', { class: 'bolt', transform: `translate(${s.x} ${s.y})` });
+      g.innerHTML = `<circle r="${size + 4}" fill="#fff" stroke="none"/><g class="head"><circle r="${size}" fill="#ff6b1a" stroke="#2b2b2b" stroke-width="3"/><path d="M${-size * 0.55} 0 H${size * 0.55} M0 ${-size * 0.55} V${size * 0.55}" stroke="#2b2b2b" stroke-width="3"/></g><circle r="${size * 2.4}" fill="${T}" stroke="none"/>`;
+      g.onpointerdown = () => {
+        if (g.classList.contains('tight')) return;
+        g.classList.add('tight');
+        g.classList.remove('pulse');
+        Sound.play('clank');
+        armHint();
+        if (--left === 0) later(finish, 600);
+      };
+      job.svg.appendChild(g);
+    }
+  }
 
   start();
 }

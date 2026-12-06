@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asAndroidPath
@@ -33,8 +34,12 @@ const val VIEW_H = 300f
 /**
  * Per-part animation: grow (pulse), tilt (wobble) or squash ([scaleY], e.g. a flat tyre).
  * Scaling happens around the part's centre, or around its bottom edge with [fromBottom].
+ * Also: [hidden], drawn [grey] (broken), moved by [dx]/[dy], or only a dashed [outline] (an empty spot).
  */
-data class PartFx(val scale: Float = 1f, val degrees: Float = 0f, val scaleY: Float = 1f, val fromBottom: Boolean = false)
+data class PartFx(
+    val scale: Float = 1f, val degrees: Float = 0f, val scaleY: Float = 1f, val fromBottom: Boolean = false,
+    val hidden: Boolean = false, val grey: Boolean = false, val dx: Float = 0f, val dy: Float = 0f, val outline: Boolean = false,
+)
 
 /**
  * A vehicle ready to draw: every shape turned once into a Path, plus what's needed to find
@@ -93,6 +98,34 @@ class VehicleArt(shapes: List<Shape>) {
     /** Every separate shape of a part, e.g. each wheel on its own. */
     fun shapeBounds(part: String): List<Rect> = items.filter { it.part == part && it.text == null }.map { it.path.getBounds() }
 
+    /** The separate pieces of a part (each wheel, each window): its big shapes that aren't inside another one. */
+    fun pieces(part: String): List<Rect> {
+        val total = partBounds[part] ?: return emptyList()
+        val kept = mutableListOf<Rect>()
+        for (r in shapeBounds(part).sortedByDescending { it.width * it.height }) {
+            if (r.width * r.height < total.width * total.height * 0.02f) break
+            if (kept.none { it.contains(r.center) }) kept += r
+        }
+        return kept
+    }
+
+    /** The shapes of a part; with [one], only its biggest piece and what's drawn on it (one wheel, one window). */
+    private fun pieceItems(part: String, one: Boolean): List<Item> {
+        val list = items.filter { it.part == part }
+        if (!one) return list
+        val big = list.filter { it.text == null }.maxByOrNull { val b = it.path.getBounds(); b.width * b.height } ?: return list
+        val area = big.path.getBounds().inflate(5f)
+        return list.filter { area.contains(it.path.getBounds().center) }
+    }
+
+    fun pieceBounds(part: String, one: Boolean): Rect =
+        pieceItems(part, one).filter { it.text == null }.map { it.path.getBounds() }.reduce(::union)
+
+    /** Draw just one part (picture coordinates), e.g. a spare part on a card. */
+    fun drawPiece(scope: DrawScope, part: String, one: Boolean, grey: Boolean = false) = with(scope) {
+        for (item in pieceItems(part, one)) drawItem(item, grey, outline = false)
+    }
+
     private fun union(a: Rect, c: Rect) = Rect(min(a.left, c.left), min(a.top, c.top), maxOf(a.right, c.right), maxOf(a.bottom, c.bottom))
 
     // ---------- hit testing ----------
@@ -136,29 +169,37 @@ class VehicleArt(shapes: List<Shape>) {
         if (glow.isNotEmpty()) {
             for (item in items) {
                 if (item.part !in glow) continue
-                withPartFx(item, fx) {
+                val f = item.part?.let(fx)
+                if (f?.hidden == true || f?.outline == true) continue
+                withPartFx(item, f) {
                     drawPath(item.path, glowColor.copy(alpha = 0.55f), style = Stroke(item.sw + 22f, join = StrokeJoin.Round, cap = StrokeCap.Round))
                     drawPath(item.path, Color.White.copy(alpha = 0.9f), style = Stroke(item.sw + 9f, join = StrokeJoin.Round, cap = StrokeCap.Round))
                 }
             }
         }
         for (item in items) {
-            withPartFx(item, fx) {
-                if (item.text != null) drawText(item.text)
-                else {
-                    item.fill?.let { drawPath(item.path, it) }
-                    item.stroke?.let { if (item.sw > 0) drawPath(item.path, it, style = Stroke(item.sw, join = StrokeJoin.Round, cap = StrokeCap.Round)) }
-                }
-            }
+            val f = item.part?.let(fx)
+            if (f?.hidden == true) continue
+            withPartFx(item, f) { drawItem(item, grey = f?.grey == true, outline = f?.outline == true) }
         }
     }
 
-    private inline fun DrawScope.withPartFx(item: Item, fx: (String) -> PartFx?, block: DrawScope.() -> Unit) {
-        val f = item.part?.let(fx)
-        if (f == null || (f.scale == 1f && f.degrees == 0f && f.scaleY == 1f)) { block(); return }
+    private fun DrawScope.drawItem(item: Item, grey: Boolean, outline: Boolean) {
+        if (outline) {
+            if (item.text == null) drawPath(item.path, OUTLINE, style = Stroke(3f, pathEffect = DASH))
+            return
+        }
+        if (item.text != null) { drawText(item.text); return }
+        val filter = if (grey) BROKEN else null
+        item.fill?.let { drawPath(item.path, it, colorFilter = filter) }
+        item.stroke?.let { if (item.sw > 0) drawPath(item.path, it, style = Stroke(item.sw, join = StrokeJoin.Round, cap = StrokeCap.Round), colorFilter = filter) }
+    }
+
+    private inline fun DrawScope.withPartFx(item: Item, f: PartFx?, block: DrawScope.() -> Unit) {
+        if (f == null || (f.scale == 1f && f.degrees == 0f && f.scaleY == 1f && f.dx == 0f && f.dy == 0f)) { block(); return }
         val b = partBounds[item.part] ?: return block()
         val c = if (f.fromBottom) Offset(b.center.x, b.bottom) else b.center
-        withTransform({ scale(f.scale, f.scale * f.scaleY, c); rotate(f.degrees, c) }) { block() }
+        withTransform({ translate(f.dx, f.dy); scale(f.scale, f.scale * f.scaleY, c); rotate(f.degrees, c) }) { block() }
     }
 
     private fun DrawScope.drawText(s: Shape) = drawIntoCanvas { canvas ->
@@ -182,6 +223,13 @@ class VehicleArt(shapes: List<Shape>) {
         }
 
         val GREY: ColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+        /** A broken part: grey and a little darker. */
+        private val BROKEN: ColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply {
+            setToSaturation(0f)
+            timesAssign(ColorMatrix().apply { setToScale(0.85f, 0.85f, 0.85f, 1f) })
+        })
+        private val OUTLINE = Color(0xFF5D6B78)
+        private val DASH = PathEffect.dashPathEffect(floatArrayOf(7f, 6f))
     }
 }
 
