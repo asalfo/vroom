@@ -84,6 +84,7 @@ Default language: **Spanish (es-ES)**. Add French (fr-FR) and English (en-GB) as
 
 ## Answers for Play Console forms
 - **App category:** Education (or Games → Educational)
+- **Website:** https://asalfo.github.io/vroom/about/
 - **Privacy policy URL:** https://asalfo.github.io/vroom/privacy.html
 - **Ads:** No ads.
 - **App access:** All functionality available without special access.

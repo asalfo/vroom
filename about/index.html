@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vroom! Vehículos para niños</title>
+  <meta name="description" content="Aprende tractores, grúas, camiones y más en español, francés e inglés. Sin publicidad ni compras.">
+  <meta property="og:title" content="Vroom! Vehículos para niños">
+  <meta property="og:image" content="https://asalfo.github.io/vroom/about/cover.jpg">
+  <link rel="icon" href="../icons/icon.svg">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-rounded, "Nunito", system-ui, sans-serif; line-height: 1.6; color: #2b2b2b; background: #fffaf0; }
+    .cover { display: block; width: 100%; max-width: 1024px; height: auto; margin: 0 auto; }
+    nav { display: flex; gap: 8px; justify-content: center; padding: 16px; }
+    nav button { font: inherit; font-weight: 700; padding: 8px 16px; border: 2px solid #2b2b2b; border-radius: 99px; background: #fff; color: #2b2b2b; cursor: pointer; }
+    nav button[aria-pressed=true] { background: #ffc400; }
+    main { max-width: 960px; margin: 0 auto; padding: 0 20px 40px; }
+    h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.15; margin: 16px 0; }
+    h2 { margin: 48px 0 16px; font-size: 1.6rem; }
+    .lead { font-size: 1.2rem; max-width: 40em; }
+    .play { display: inline-block; padding: 14px 28px; border-radius: 99px; background: #ff8a00; color: #2b2b2b; border: 2px solid #2b2b2b; font-weight: 800; font-size: 1.2rem; text-decoration: none; }
+    .games { list-style: none; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .games li { background: #fff; border: 2px solid #2b2b2b; border-radius: 20px; padding: 18px 20px; }
+    .games span { font-size: 2rem; line-height: 1; } .games h3, .games p { margin: 4px 0; }
+    .shots { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 12px; }
+    .shots img { flex: none; width: 220px; height: auto; border-radius: 20px; border: 2px solid #2b2b2b; }
+    .foot { margin-top: 48px; } .foot a { color: #a34e00; }
+    main.off { display: none; }
+  </style>
+</head>
+<body>
+  <img class="cover" src="cover.jpg" alt="Vroom!" width="1024" height="500">
+  <nav aria-label="Idioma · Langue · Language">
+    <button data-l="es">Español</button><button data-l="fr">Français</button><button data-l="en">English</button>
+  </nav>
+  <main id="es" lang="es">
+    <h1>El juego de vehículos para los más pequeños</h1>
+    <p class="lead">Tractores, grúas, camiones de bomberos, trenes, aviones, cohetes… 47 vehículos para descubrir, oír y montar. Todo se dice en voz alta en español, francés e inglés: no hace falta saber leer.</p>
+    <p><a class="play" href="../">▶ Jugar en el navegador</a></p>
+    <h2>Qué se puede hacer</h2>
+    <ul class="games">
+      <li><span aria-hidden="true">🔍</span><h3>Descubrir</h3><p>Toca un vehículo para oír su nombre y para qué sirve. Toca sus partes para aprender cómo se llaman.</p></li>
+      <li><span aria-hidden="true">📦</span><h3>A trabajar</h3><p>Conduce la carretilla, el tractor, el volquete, la excavadora y la cosechadora.</p></li>
+      <li><span aria-hidden="true">🧩</span><h3>Puzle</h3><p>Reconstruye cada vehículo en tres niveles.</p></li>
+      <li><span aria-hidden="true">❓</span><h3>¿Dónde está?</h3><p>Escucha la pregunta y encuentra el vehículo o la parte.</p></li>
+      <li><span aria-hidden="true">🔧</span><h3>El taller</h3><p>Arregla los vehículos averiados.</p></li>
+      <li><span aria-hidden="true">🎨</span><h3>Y mucho más</h3><p>Colorear, contar, parejas y adivinar qué suena.</p></li>
+    </ul>
+    <h2>Así es</h2>
+    <div class="shots" tabindex="0">
+      <img src="home.jpg" alt="Inicio" width="540" height="960" loading="lazy">
+      <img src="discover.jpg" alt="Descubrir vehículos" width="540" height="960" loading="lazy">
+      <img src="vehicle.jpg" alt="Un vehículo y sus partes" width="540" height="960" loading="lazy">
+      <img src="work.jpg" alt="A trabajar" width="540" height="960" loading="lazy">
+      <img src="quiz.jpg" alt="¿Dónde está?" width="540" height="960" loading="lazy">
+      <img src="puzzle.jpg" alt="Puzle" width="540" height="960" loading="lazy">
+      <img src="colouring.jpg" alt="Colorear" width="540" height="960" loading="lazy">
+      <img src="workshop.jpg" alt="El taller" width="540" height="960" loading="lazy">
+    </div>
+    <h2>Para las familias</h2>
+    <ul>
+      <li>Grabad los nombres con vuestra propia voz.</li>
+      <li>Elegid cuánto tiempo se puede jugar: después, los vehículos descansan.</li>
+      <li>Sin publicidad, sin compras y sin recoger datos personales.</li>
+      <li>Funciona sin internet.</li>
+    </ul>
+    <p class="foot"><a href="../privacy.html">Política de privacidad</a> · <a href="https://github.com/asalfo/vroom/issues">Contacto</a></p>
+  </main>
+  <main id="fr" lang="fr">
+    <h1>Le jeu de véhicules pour les tout-petits</h1>
+    <p class="lead">Tracteurs, grues, camions de pompiers, trains, avions, fusées… 47 véhicules à découvrir, à écouter et à assembler. Tout est dit à voix haute en espagnol, français et anglais : pas besoin de savoir lire.</p>
+    <p><a class="play" href="../">▶ Jouer dans le navigateur</a></p>
+    <h2>Que peut-on faire ?</h2>
+    <ul class="games">
+      <li><span aria-hidden="true">🔍</span><h3>Découvrir</h3><p>Touche un véhicule pour entendre son nom et à quoi il sert. Touche ses parties pour apprendre leur nom.</p></li>
+      <li><span aria-hidden="true">📦</span><h3>Au travail</h3><p>Conduis le chariot élévateur, le tracteur, le camion-benne, la pelleteuse et la moissonneuse.</p></li>
+      <li><span aria-hidden="true">🧩</span><h3>Puzzle</h3><p>Reconstruis chaque véhicule, sur trois niveaux.</p></li>
+      <li><span aria-hidden="true">❓</span><h3>Où est-il ?</h3><p>Écoute la question et trouve le véhicule ou la partie.</p></li>
+      <li><span aria-hidden="true">🔧</span><h3>L’atelier</h3><p>Répare les véhicules en panne.</p></li>
+      <li><span aria-hidden="true">🎨</span><h3>Et bien plus</h3><p>Colorier, compter, les paires et deviner les bruits.</p></li>
+    </ul>
+    <h2>En images</h2>
+    <div class="shots" tabindex="0">
+      <img src="home.jpg" alt="Accueil" width="540" height="960" loading="lazy">
+      <img src="discover.jpg" alt="Découvrir les véhicules" width="540" height="960" loading="lazy">
+      <img src="vehicle.jpg" alt="Un véhicule et ses parties" width="540" height="960" loading="lazy">
+      <img src="work.jpg" alt="Au travail" width="540" height="960" loading="lazy">
+      <img src="quiz.jpg" alt="Où est-il ?" width="540" height="960" loading="lazy">
+      <img src="puzzle.jpg" alt="Puzzle" width="540" height="960" loading="lazy">
+      <img src="colouring.jpg" alt="Colorier" width="540" height="960" loading="lazy">
+      <img src="workshop.jpg" alt="L’atelier" width="540" height="960" loading="lazy">
+    </div>
+    <h2>Pour les familles</h2>
+    <ul>
+      <li>Enregistrez les noms avec votre propre voix.</li>
+      <li>Choisissez le temps de jeu : ensuite, les véhicules se reposent.</li>
+      <li>Sans publicité, sans achats et sans collecte de données personnelles.</li>
+      <li>Fonctionne sans internet.</li>
+    </ul>
+    <p class="foot"><a href="../privacy.html">Politique de confidentialité</a> · <a href="https://github.com/asalfo/vroom/issues">Contact</a></p>
+  </main>
+  <main id="en" lang="en">
+    <h1>The vehicle game for little ones</h1>
+    <p class="lead">Tractors, cranes, fire trucks, trains, planes, rockets… 47 vehicles to discover, hear and build. Everything is spoken aloud in Spanish, French and English, so no reading is needed.</p>
+    <p><a class="play" href="../">▶ Play in the browser</a></p>
+    <h2>What you can do</h2>
+    <ul class="games">
+      <li><span aria-hidden="true">🔍</span><h3>Discover</h3><p>Tap a vehicle to hear its name and what it does. Tap its parts to learn what they are called.</p></li>
+      <li><span aria-hidden="true">📦</span><h3>Let’s work</h3><p>Drive the forklift, the tractor, the dump truck, the excavator and the combine harvester.</p></li>
+      <li><span aria-hidden="true">🧩</span><h3>Puzzle</h3><p>Rebuild each vehicle on three levels.</p></li>
+      <li><span aria-hidden="true">❓</span><h3>Where is it?</h3><p>Listen to the question and find the vehicle or the part.</p></li>
+      <li><span aria-hidden="true">🔧</span><h3>The workshop</h3><p>Repair the vehicles that break down.</p></li>
+      <li><span aria-hidden="true">🎨</span><h3>And much more</h3><p>Colouring, counting, pairs and guessing the sound.</p></li>
+    </ul>
+    <h2>Screenshots</h2>
+    <div class="shots" tabindex="0">
+      <img src="home.jpg" alt="Home" width="540" height="960" loading="lazy">
+      <img src="discover.jpg" alt="Discover vehicles" width="540" height="960" loading="lazy">
+      <img src="vehicle.jpg" alt="A vehicle and its parts" width="540" height="960" loading="lazy">
+      <img src="work.jpg" alt="Let’s work" width="540" height="960" loading="lazy">
+      <img src="quiz.jpg" alt="Where is it?" width="540" height="960" loading="lazy">
+      <img src="puzzle.jpg" alt="Puzzle" width="540" height="960" loading="lazy">
+      <img src="colouring.jpg" alt="Colouring" width="540" height="960" loading="lazy">
+      <img src="workshop.jpg" alt="The workshop" width="540" height="960" loading="lazy">
+    </div>
+    <h2>For families</h2>
+    <ul>
+      <li>Record the names in your own voice.</li>
+      <li>Choose how long to play: afterwards, the vehicles rest.</li>
+      <li>No ads, no purchases and no personal data collected.</li>
+      <li>Works offline.</li>
+    </ul>
+    <p class="foot"><a href="../privacy.html">Privacy policy</a> · <a href="https://github.com/asalfo/vroom/issues">Contact</a></p>
+  </main>
+  <script>
+    const show = (l) => {
+      document.documentElement.lang = l;
+      document.querySelectorAll('main').forEach((m) => m.classList.toggle('off', m.id !== l));
+      document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === l));
+    };
+    document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => show(b.dataset.l); });
+    const mine = (navigator.language || 'es').slice(0, 2);
+    show(['es', 'fr', 'en'].includes(mine) ? mine : 'es');
+  </script>
+</body>
+</html>
