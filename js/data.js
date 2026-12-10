@@ -60,6 +60,13 @@ const lugWheel = (cx, cy, r) =>
     const a = ((d - 90) * Math.PI) / 180;
     return C((cx + Math.cos(a) * r * 0.3).toFixed(1), (cy + Math.sin(a) * r * 0.3).toFixed(1), r * 0.09, '#3a3a3a');
   }).join('') + C(cx, cy, r * 0.1, '#3a3a3a');
+// a sports rim: dark tyre, silver rim with 5 twin spokes and a hub (toy sports car)
+const sportWheel = (cx, cy, r) =>
+  C(cx, cy, r, '#1f1f1f') + C(cx, cy, r * 0.68, '#c3c8cd') + C(cx, cy, r * 0.56, '#7d848b') +
+  L([0, 72, 144, 216, 288].map((d) => [d - 9, d + 9]).flat().map((d) => {
+    const a = ((d - 90) * Math.PI) / 180;
+    return `M${cx} ${cy} L${(cx + Math.cos(a) * r * 0.6).toFixed(1)} ${(cy + Math.sin(a) * r * 0.6).toFixed(1)}`;
+  }).join(' '), 3.5, '#dfe3e7') + C(cx, cy, r * 0.16, '#5a6066');
 const rollers = (xs, y) => xs.map((x) => C(x, y, 14, '#888')).join('');
 
 // ---------- categories ----------
@@ -116,7 +123,7 @@ const NUMBERS = [
 // The pairs game never uses two of the same group at once.
 const LOOKALIKES = [
   ['tractor', 'oldtractor', 'tractortrailer'], ['forklift', 'forkliftk5'], ['monstertruck', 'colormonster'], ['garbage', 'recycling'],
-  ['excavator', 'backhoe', 'wheelloader'], ['car', 'taxi', 'police'], ['moto', 'scooter', 'quad'], ['snowplow', 'towtruck'], ['tram', 'bus', 'metro'],
+  ['excavator', 'backhoe', 'wheelloader', 'mybackhoe'], ['car', 'taxi', 'police', 'sportscar'], ['moto', 'scooter', 'quad'], ['snowplow', 'towtruck'], ['tram', 'bus', 'metro'],
   ['plane', 'fireplane'], ['boat', 'lifeboat'], ['icecream', 'camper'],
 ];
 
@@ -389,6 +396,28 @@ const VEHICLES = [
       G('wheel', W(86, 216, 47, '#f5c400') + W(242, 216, 47, '#f5c400')) +
       G('arm', P('M204 140 L222 126 L338 196 L330 218 Z', '#e09a00') + C(218, 141, 6, '#555')) +
       G('bucket', P('M312 168 L338 164 Q330 214 352 232 L394 246 L390 260 L334 260 Q298 238 312 168 Z', '#777')),
+  },
+  {
+    id: 'mybackhoe', cat: 'work', mine: true, sound: 'engine',
+    name: { es: 'la retroexcavadora amarilla', fr: 'la tractopelle jaune', en: 'yellow digger loader' },
+    use: {
+      es: 'La retroexcavadora amarilla tiene una pala grande delante y un brazo detrás para cavar. ¡Sus ruedas negras van por todas partes!',
+      fr: 'La tractopelle jaune a un grand godet devant et un bras derrière pour creuser. Ses roues noires passent partout !',
+      en: 'The yellow digger loader has a big bucket at the front and an arm at the back for digging. Its black wheels go everywhere!',
+    },
+    svg:
+      G('arm', P('M104 168 L84 158 L34 70 L58 60 Z', '#f5b800') + P('M34 70 L58 60 L70 146 L46 150 Z', '#f5b800') +
+        L('M88 150 L52 92', 7, '#2b2b2b') + R(46, 84, 14, 14, '#2b2b2b', 3) + C(46, 66, 7, '#555') + C(56, 148, 5, '#555')) +
+      G('bucket', P('M24 146 L76 144 L70 186 L56 196 L48 190 L40 198 L32 190 Z', '#f5b800') + L('M30 150 L72 148', 4, '#d99a00')) +
+      R(84, 150, 206, 62, '#f5b800', 10) + C(196, 184, 7, '#e53935') +
+      G('cabin', R(128, 56, 108, 14, '#2b2b2b', 6) + R(134, 66, 10, 88, '#2b2b2b', 3) + R(222, 66, 10, 88, '#2b2b2b', 3) +
+        R(150, 118, 34, 32, '#3d3d3d', 6) + R(146, 96, 12, 42, '#3d3d3d', 5)) +
+      G('engine', R(234, 108, 64, 46, '#2b2b2b', 6) +
+        [0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((c) => C(246 + c * 10 + (r % 2) * 5, 120 + r * 10, 3, '#5a5a5a')).join('')).join('')) +
+      G('exhaust', R(252, 72, 12, 38, '#2b2b2b', 4) + R(250, 68, 16, 8, '#1a1a1a', 3)) +
+      G('loader', P('M262 158 L336 188 L330 204 L256 174 Z', '#f5b800') + C(262, 166, 6, '#555') +
+        P('M316 162 L388 168 L392 246 L334 246 Q312 222 316 162 Z', '#9ea4ab') + P('M326 172 L380 176 L382 236 L340 236 Q324 218 326 172 Z', '#f5b800')) +
+      G('wheel', W(138, 222, 44, '#333333') + W(272, 230, 36, '#333333')),
   },
   {
     id: 'bulldozer', cat: 'work', sound: 'engine',
@@ -753,6 +782,29 @@ const VEHICLES = [
       G('body', P('M40 190 Q96 152 152 118 Q166 112 172 130 L182 158 L246 158 L286 182 L378 220 Q390 230 384 242 L60 242 Q36 232 40 190 Z', '#e0241b') + P('M60 224 L384 224 L384 242 L60 242 Z', '#fff')) +
       C(200, 196, 24, '#fff') + L('M204 180 L190 202 L212 202 M206 190 L206 212', 5, '#1a1a1a') +
       G('wheel', W(94, 222, 42, '#f5c400') + W(304, 226, 38, '#f5c400')),
+  },
+  {
+    id: 'sportscar', cat: 'city', mine: true, sound: 'moto',
+    name: { es: 'el coche deportivo', fr: 'la voiture de sport', en: 'sports car' },
+    use: {
+      es: 'El coche deportivo es azul y naranja, y lleva el número 77. ¡Es bajito y corre muchísimo!',
+      fr: 'La voiture de sport est bleue et orange, avec le numéro 77. Elle est basse et elle va très vite !',
+      en: 'The sports car is blue and orange, with the number 77. It is low and goes really fast!',
+    },
+    svg:
+      G('spoiler', P('M24 142 L62 134 L64 146 L28 152 Z', '#1c7fb8')) +
+      G('body',
+        P('M28 214 L28 172 Q28 152 50 148 L122 138 Q162 98 202 92 L262 92 Q292 94 320 132 L362 146 Q384 152 384 178 L384 214 Z', '#2fa8e0') +
+        P('M30 206 L384 206 L376 236 L40 236 Z', '#ff7a1a') +
+        C(95, 224, 44, '#16658f') + C(300, 224, 44, '#16658f') + R(30, 160, 10, 12, '#e53935', 3)) +
+      G('window', P('M136 136 Q166 108 198 102 L202 136 Z', '#24323d') + P('M212 102 L258 102 Q282 106 302 136 L212 136 Z', '#24323d') +
+        L('M226 108 L242 130 M150 128 L164 116', 3, '#5b7384')) +
+      G('door', P('M206 138 L304 138 L294 204 L206 204 Z', '#2fa8e0') + R(214, 146, 18, 5, '#1c7fb8', 2)) +
+      G('body', L('M150 188 L330 168 M160 196 L334 178', 4, '#ffffff') + L('M156 192 L332 173', 3, '#1f4fa8') +
+        L('M174 160 L198 160 L184 190 M206 160 L230 160 L216 190', 11, '#1f4fa8') +
+        L('M174 160 L198 160 L184 190 M206 160 L230 160 L216 190', 6, '#eaf6ff')) +
+      G('headlight', P('M362 152 L384 160 L384 176 L360 170 Z', '#ff8a00')) +
+      G('wheel', sportWheel(95, 224, 38) + sportWheel(300, 224, 38)),
   },
   {
     id: 'moto', cat: 'city', sound: 'moto',
