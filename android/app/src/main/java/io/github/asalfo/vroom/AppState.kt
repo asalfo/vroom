@@ -12,6 +12,7 @@ import io.github.asalfo.vroom.audio.Sounds
 import io.github.asalfo.vroom.audio.Speaker
 import io.github.asalfo.vroom.audio.Voices
 import io.github.asalfo.vroom.data.L10n
+import io.github.asalfo.vroom.data.Photos
 import io.github.asalfo.vroom.data.Vehicle
 import io.github.asalfo.vroom.data.VroomData
 import io.github.asalfo.vroom.draw.VehicleArt
@@ -39,6 +40,7 @@ sealed interface Screen {
     data object Workshop : Screen
     data object Settings : Screen
     data object Voices : Screen
+    data object Photo : Screen
 }
 
 /** Where the back arrow (and the phone's back gesture) goes from each screen. */
@@ -48,6 +50,7 @@ fun Screen.parent(): Screen = when (this) {
     is Screen.Paint -> Screen.PaintPick
     Screen.Job, is Screen.Work -> Screen.JobPick
     Screen.Voices -> Screen.Settings
+    Screen.Photo -> Screen.Garage
     else -> Screen.Home
 }
 
@@ -70,6 +73,7 @@ class AppState(context: Context) {
 
     val data = VroomData.load(context)
     val play = PlayTime(prefs)
+    private val photos = Photos(context.applicationContext, data)
     val voices = Voices(context.applicationContext)
     val speaker = Speaker(context, ::clipFor)
     val sounds = Sounds(context)
@@ -97,6 +101,8 @@ class AppState(context: Context) {
         private set
     /** What to do once a grown-up has solved the sum; null = no sum on screen. */
     var gate by mutableStateOf<(() -> Unit)?>(null)
+    /** What the sum is for, when it is not just "For grown-ups". */
+    var gateTitle by mutableStateOf<String?>(null)
 
     /** The number keys to type the play time are on screen. */
     var askMinutes by mutableStateOf(false)
@@ -123,7 +129,7 @@ class AppState(context: Context) {
             return
         }
         if (slept) speaker.stop()
-        if (screen != Screen.Settings && screen != Screen.Voices && play.tick()) say(t(if (PlayTime.isNight()) "sleepSoon" else "restSoon"), queue = true)
+        if (screen != Screen.Settings && screen != Screen.Voices && screen != Screen.Photo && play.tick()) say(t(if (PlayTime.isNight()) "sleepSoon" else "restSoon"), queue = true)
     }
 
     fun back() = go(screen.parent())
@@ -191,6 +197,10 @@ class AppState(context: Context) {
         return voices.file("$l.$id")
     }
 
+    /** A question or sentence with a vehicle in it; one from a photo has its own name ("my car"), so no English "the". */
+    fun vText(key: String, v: Vehicle, l: String = lang) =
+        t(key, l).let { if (v.photo != null) it.replace("the {n}", "{n}") else it }.replace("{n}", vName(v, l))
+
     fun where(name: String, plural: Boolean, l: String = lang) = t(if (plural) "wherePl" else "where", l).replace("{n}", name)
     fun say(text: String, l: String = lang, queue: Boolean = false) {
         if (!play.asleep) speaker.say(text, l, queue)
@@ -239,14 +249,24 @@ class AppState(context: Context) {
         return data.vehicle(id).painted(p.colors).also { paintedCache[id] = p to it }
     }
 
+    fun vehicleOrNull(id: String) = if (data.vehicles.any { it.id == id.removePrefix(Vehicle.PAINTED) }) vehicle(id) else null
+
     /** Any vehicle by id, coloured ones included. */
     fun vehicle(id: String): Vehicle {
         val original = id.removePrefix(Vehicle.PAINTED)
         return (if (id != original) painted(original) else null) ?: data.vehicle(original)
     }
 
-    /** "My garage": the child's own vehicles, then the ones they coloured. */
-    fun garage() = data.vehicles.filter { it.mine } + data.vehicles.filter { paintings[it.id]?.done == true }.mapNotNull { painted(it.id) }
+    /** Puts a vehicle made from a photo in the garage; null if it could not be saved. */
+    fun addPhoto(picture: android.graphics.Bitmap, like: Vehicle, name: String): Vehicle? = photos.add(picture, like, name)
+
+    fun removePhoto(v: Vehicle) {
+        photos.remove(v)
+        for (l in LANGS) voices.delete("${l.id}.${v.id}")
+    }
+
+    /** "My garage": the vehicles made from photos (newest first), the child's other ones, then the ones they coloured. */
+    fun garage() = data.vehicles.filter { it.photo != null }.reversed() + data.vehicles.filter { it.mine && it.photo == null } + data.vehicles.filter { paintings[it.id]?.done == true }.mapNotNull { painted(it.id) }
 
     companion object {
         /** The phrases the family can record, besides the vehicles' names. */

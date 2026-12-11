@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+: the family's recordings never go to the cloud, but do move to a new phone by direct transfer. -->
+<!-- Android 12+: the family's recordings and photos never go to the cloud, but do move to a new phone by direct transfer. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="voices/" />
+        <exclude domain="file" path="photos/" />
     </cloud-backup>
 </data-extraction-rules>

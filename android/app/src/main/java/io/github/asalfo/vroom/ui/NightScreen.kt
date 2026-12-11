@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -119,7 +120,8 @@ fun GateScreen(onOk: () -> Unit) {
             }
         }
     }
-    Keypad("🔒 ${app.t("grownUps")}", "${sum.first} × ${sum.second} = ${typed.padEnd(2, '_')}", "✖", "⌫", ::press)
+    DisposableEffect(Unit) { onDispose { app.gateTitle = null } }
+    Keypad(app.gateTitle ?: "🔒 ${app.t("grownUps")}", "${sum.first} × ${sum.second} = ${typed.padEnd(2, '_')}", "✖", "⌫", ::press)
 }
 
 /** Any number of minutes for the play time. */

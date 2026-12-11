@@ -3,6 +3,9 @@ package io.github.asalfo.vroom.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -44,8 +48,9 @@ fun GarageScreen() {
     val app = LocalApp.current
     val bays = app.garage()
     // a vehicle just coloured: start the list at its bay
-    val start = remember { bays.indexOfFirst { it.id == app.garageShow }.coerceAtLeast(0).also { app.garageShow = null } }
-    val grid = rememberLazyGridState(start)
+    val start = remember { bays.indexOfFirst { it.id == app.garageShow }.coerceAtLeast(0) }
+    val grid = rememberLazyGridState(if (app.garageShow == null) 0 else start + 1) // the first bay is for adding one
+    LaunchedEffect(Unit) { app.garageShow = null }
     Column(Modifier.fillMaxSize().then(ScreenPad)) {
         TopBar(app::back) { Text(app.t("garage"), style = big(28)) }
         LazyVerticalGrid(
@@ -56,8 +61,26 @@ fun GarageScreen() {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "add") { AddBay() }
             itemsIndexed(bays, key = { _, v -> v.id }) { i, v -> Bay(v, (i - start).coerceIn(0, 4)) }
         }
+    }
+}
+
+/** An empty bay: a grown-up can fill it with a photo of a toy. */
+@Composable
+private fun AddBay() {
+    val app = LocalApp.current
+    val shape = RoundedCornerShape(26.dp, 26.dp, 14.dp, 14.dp)
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 150.dp).clip(shape).background(Color(0x88FFFFFF))
+            .border(5.dp, GarageRed, shape)
+            .clickable { app.gate = { app.go(Screen.Photo) } }.padding(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text("📷", style = big(56))
+        Text(app.t("photoAdd"), style = big(24, GarageRed), textAlign = TextAlign.Center)
     }
 }
 

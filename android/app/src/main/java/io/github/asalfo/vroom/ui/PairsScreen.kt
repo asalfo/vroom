@@ -64,7 +64,7 @@ private fun PairsRound(n: Int, onReplay: () -> Unit) {
     val chosen = remember {
         val list = mutableListOf<Vehicle>()
         for (v in app.data.vehicles.shuffled()) {
-            if (list.size < n && app.data.lookalikes.none { g -> v.id in g && list.any { it.id in g } }) list += v
+            if (list.size < n && list.none { o -> o.kind == v.kind || app.data.lookalikes.any { v.kind in it && o.kind in it } }) list += v
         }
         list
     }

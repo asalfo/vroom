@@ -33,6 +33,10 @@ const pName = (p, lang = S.lang) => PARTS[p][lang];
 const named = (key, lang = S.lang) => (S.name.trim() ? t(key + 'Name', lang).replace('{name}', S.name.trim()) : t(key, lang));
 const hello = () => named('hello');
 const bravo = () => named('bravo');
+// the text of a question with a vehicle in it; one from a photo has its own name ("my car"), so no English "the"
+const vText = (key, v, lang = S.lang) => (v.photo ? t(key, lang).replace('the {n}', '{n}') : t(key, lang)).replace('{n}', vName(v, lang));
+// what kind of vehicle it is: for one from a photo, the one it looks like
+const kind = (v) => v.like || v.id;
 const whereText = (name, plural, lang = S.lang) => t(plural ? 'wherePl' : 'where', lang).replace('{n}', name);
 
 // ---------- speech ----------
@@ -131,7 +135,7 @@ const Play = {
   tick() {
     if (document.hidden) return;
     this.check();
-    if (this.asleep || !this.limit || app.classList.contains('settings') || app.classList.contains('voices')) return;
+    if (this.asleep || !this.limit || app.classList.contains('settings') || app.classList.contains('voices') || app.classList.contains('photo')) return;
     this.used++;
     this.last = Date.now();
     this.save();
@@ -182,10 +186,10 @@ function keypad(title, keys, onKey) {
   return (text) => { el.querySelector('p').textContent = text; };
 }
 // a sum that a small child cannot do
-function gate(onOk) {
+function gate(onOk, title = `🔒 ${t('grownUps')}`) {
   const rnd = () => 4 + Math.floor(Math.random() * 6);
   let a, b, typed;
-  const show = keypad(`🔒 ${t('grownUps')}`, [1, 2, 3, 4, 5, 6, 7, 8, 9, '✖', 0, '⌫'], (k, close) => {
+  const show = keypad(title, [1, 2, 3, 4, 5, 6, 7, 8, 9, '✖', 0, '⌫'], (k, close) => {
     if (k === '✖') return close();
     typed = k === '⌫' ? typed.slice(0, -1) : typed + k;
     draw();
@@ -251,6 +255,7 @@ const isGlass = ([r, g, b]) => b > 153 && b > r + 30 && lum([r, g, b]) > 0.35;
 const realCache = {};
 // only the vehicle's own parts get volume; scenery (sky, snow, rails) stays flat
 function realSvg(v) {
+  if (v.photo) return v.svg;
   if (realCache[v.id]) return realCache[v.id];
   const shaded = v.svg.replace(/<g class="part"[^>]*>[\s\S]*?<\/g>/g, (grp) =>
     grp.replace(/<(rect|circle|ellipse|path)\b([^>]*?)fill="(#[0-9a-fA-F]{3,6})"/g, (m, tag, mid, hex) => {
@@ -346,8 +351,8 @@ function bindChips(rerender) {
 }
 const inCat = () => VEHICLES.filter((v) => S.cat === 'all' || v.cat === S.cat);
 
-function vehicleGrid(look = (v) => v) {
-  return `<div class="grid">${inCat().map((v) =>
+function vehicleGrid(look = (v) => v, list = inCat()) {
+  return `<div class="grid">${list.map((v) =>
     `<button class="card" data-id="${v.id}">${svgOf(look(v))}<b>${cap(vName(v))}</b></button>`).join('')}</div>`;
 }
 
@@ -362,14 +367,15 @@ function explore() {
 // ======================================================================
 // MY GARAGE — the child's own vehicles and the ones they coloured, each behind a door that rolls up
 // ======================================================================
-const myVehicles = () => [...VEHICLES.filter((v) => v.mine), ...VEHICLES.filter((v) => S.paint[v.id]?.done).map((v) => painted(v.id))];
+const myVehicles = () => [...VEHICLES.filter((v) => v.photo).reverse(), ...VEHICLES.filter((v) => v.mine && !v.photo), ...VEHICLES.filter((v) => S.paint[v.id]?.done).map((v) => painted(v.id))];
 
 function garage(show) {
   app.className = 'screen mygarage';
-  app.innerHTML = topbar(true, `<b class="title">${t('garage')}</b>`) + `<div class="bays">${myVehicles().map((v, i) =>
+  app.innerHTML = topbar(true, `<b class="title">${t('garage')}</b>`) + `<div class="bays">${Photos.supported ? `<button class="bay add"><span>📷</span><b>${t('photoAdd')}</b></button>` : ''}${myVehicles().map((v, i) =>
     `<button class="bay" data-id="${v.id}"><div class="bay-in">${svgOf(v)}<i class="shutter" style="animation-delay:${0.3 + (show ? 0.3 : Math.min(i, 4) * 0.35)}s"></i></div><b>${cap(vName(v))}${v.paintOf ? ' 🎨' : ''}</b></button>`).join('')}</div>`;
   bindBack(() => go(home));
-  app.querySelectorAll('.bay').forEach((b) => (b.onclick = () => go(detail, b.dataset.id, garage)));
+  app.querySelectorAll('.bay[data-id]').forEach((b) => (b.onclick = () => go(detail, b.dataset.id, garage)));
+  app.querySelector('.bay.add')?.addEventListener('click', () => gate(() => go(photoScreen)));
   if (show) app.querySelector(`[data-id="${show}"]`)?.scrollIntoView({ block: 'center' });
 }
 
@@ -394,6 +400,7 @@ function detail(id, from = explore) {
       <button class="btn act" data-a="sound">📢</button>
       <button class="btn act" data-a="use">💬</button>
       ${v.paintOf ? '<button class="btn act" data-a="paint">🎨</button>' : '<button class="btn act" data-a="puzzle">🧩</button>'}
+      ${v.photo ? '<button class="btn act" data-a="del" aria-label="delete">🗑️</button>' : ''}
     </div>`;
   bindBack(() => go(from, from === garage && v.paintOf ? v.id : undefined));
   app.querySelectorAll('[data-say]').forEach((b) => (b.onclick = () => say(cap(vName(v, b.dataset.say)), b.dataset.say)));
@@ -403,6 +410,7 @@ function detail(id, from = explore) {
   app.querySelector('[data-a=use]').onclick = () => say(v.use[S.lang]);
   app.querySelector('[data-a=puzzle]')?.addEventListener('click', () => go(puzzle, v.id));
   app.querySelector('[data-a=paint]')?.addEventListener('click', () => go(paint, v.paintOf));
+  app.querySelector('[data-a=del]')?.addEventListener('click', () => gate(() => Photos.remove(v.id).catch(console.warn).then(() => go(garage)), `🗑️ ${cap(vName(v))}`));
 
   const bubble = app.querySelector('.bubble');
   app.querySelectorAll('.big .part').forEach((g) => (g.onclick = (e) => {
@@ -562,8 +570,8 @@ let lastQuiz = null;
 function quiz() {
   const target = pick(VEHICLES.filter((v) => v.id !== lastQuiz));
   lastQuiz = target.id;
-  const options = shuffle([target, ...shuffle(VEHICLES.filter((v) => v !== target)).slice(0, 2)]);
-  const q = whereText(vName(target), false);
+  const options = shuffle([target, ...shuffle(VEHICLES.filter((v) => kind(v) !== kind(target))).slice(0, 2)]);
+  const q = vText('where', target);
   app.className = 'screen quiz';
   app.innerHTML = `${topbar(true)}
     <button class="question" data-q>🔊 ${q}</button>
@@ -581,7 +589,7 @@ function quiz() {
     } else {
       c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
       Sound.play('oops');
-      say(t('thatIs').replace('{n}', vName(byId(c.dataset.id)))); say(t('again'), S.lang, true);
+      say(vText('thatIs', byId(c.dataset.id))); say(t('again'), S.lang, true);
     }
   }));
   say(q);
@@ -718,7 +726,7 @@ function savePaint(id, c, done) {
 
 function paintPick() {
   app.className = 'screen explore';
-  app.innerHTML = topbar(true, `<b class="title">${t('paint')}</b>`) + catChips() + vehicleGrid((v) => (S.paint[v.id] ? painted(v.id) : v));
+  app.innerHTML = topbar(true, `<b class="title">${t('paint')}</b>`) + catChips() + vehicleGrid((v) => (S.paint[v.id] ? painted(v.id) : v), inCat().filter((v) => !v.photo));
   bindBack(() => go(home));
   bindChips(paintPick);
   app.querySelectorAll('.card').forEach((c) => (c.onclick = () => go(paint, c.dataset.id)));
@@ -880,7 +888,7 @@ function count() {
 function pairs(quiet) {
   const n = LEVELS[S.level].pairs, chosen = [];
   for (const v of shuffle(VEHICLES)) {
-    if (chosen.length < n && !LOOKALIKES.some((g) => g.includes(v.id) && chosen.some((c) => g.includes(c.id)))) chosen.push(v);
+    if (chosen.length < n && !chosen.some((c) => kind(c) === kind(v) || LOOKALIKES.some((g) => g.includes(kind(v)) && g.includes(kind(c))))) chosen.push(v);
   }
   app.className = 'screen pairs';
   app.innerHTML = `${topbar(true, levelButtons())}
@@ -953,7 +961,7 @@ function listen() {
     } else {
       c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
       Sound.play('oops');
-      say(t('thatIs').replace('{n}', vName(byId(c.dataset.id)))); say(t('again'), S.lang, true);
+      say(vText('thatIs', byId(c.dataset.id))); say(t('again'), S.lang, true);
       later(playIt, 3600); // hear it once more
     }
   }));

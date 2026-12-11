@@ -194,7 +194,7 @@ fun CategoryChips(modifier: Modifier = Modifier) {
 
 /** Grid of vehicle cards for the chosen category. */
 @Composable
-fun VehicleGrid(modifier: Modifier = Modifier, look: (Vehicle) -> Vehicle = { it }, onPick: (Vehicle) -> Unit) {
+fun VehicleGrid(modifier: Modifier = Modifier, look: (Vehicle) -> Vehicle = { it }, show: (Vehicle) -> Boolean = { true }, onPick: (Vehicle) -> Unit) {
     val app = LocalApp.current
     LazyVerticalGrid(
         GridCells.Adaptive(150.dp),
@@ -203,7 +203,7 @@ fun VehicleGrid(modifier: Modifier = Modifier, look: (Vehicle) -> Vehicle = { it
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(app.inCat(), key = { it.id }) { v ->
+        items(app.inCat().filter(show), key = { it.id }) { v ->
             Chunky({ onPick(v) }, shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     VehiclePicture(look(v), Modifier.fillMaxWidth().aspectRatio(4f / 3f))

@@ -52,7 +52,8 @@ fun ExploreScreen() {
 @Composable
 fun DetailScreen(id: String, garage: Boolean = false) {
     val app = LocalApp.current
-    val v = app.vehicle(id)
+    // (just deleted: the screen is on its way out)
+    val v = app.vehicleOrNull(id) ?: return
     val list = if (garage) app.garage() else app.inCat().ifEmpty { app.data.vehicles }
     val idx = list.indexOf(v).coerceAtLeast(0)
     var selected by remember(id) { mutableStateOf<String?>(null) }
@@ -158,12 +159,18 @@ private fun PartBubble(part: String) {
 private fun Actions(id: String) {
     val app = LocalApp.current
     val v = app.vehicle(id)
-    for ((icon, action) in listOf(
+    for ((icon, action) in listOfNotNull(
         "📢" to { app.sounds.play(v.sound) },
         "💬" to { app.say(app.tr(v.use)) },
         if (id.startsWith(Vehicle.PAINTED)) "🎨" to { app.go(Screen.Paint(id.removePrefix(Vehicle.PAINTED))) }
         else "🧩" to { app.go(Screen.Puzzle(v.id)) },
+        if (v.photo == null) null else "🗑️" to {
+            app.gateTitle = "🗑️ ${cap(app.vName(v))}"
+            app.gate = { app.go(Screen.Garage); app.removePhoto(v) }
+        },
     )) {
-        Chunky(action, Modifier.size(76.dp, 76.dp)) { Text(icon, style = big(36)) }
+        // four buttons and two arrows must fit on a phone
+        if (v.photo != null) Chunky(action, Modifier.size(58.dp, 70.dp)) { Text(icon, style = big(28)) }
+        else Chunky(action, Modifier.size(76.dp, 76.dp)) { Text(icon, style = big(36)) }
     }
 }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older: the family's recordings stay out of the backup. -->
+<!-- Android 11 and older: the family's recordings and photos stay out of the backup. -->
 <full-backup-content>
     <exclude domain="file" path="voices/" />
+    <exclude domain="file" path="photos/" />
 </full-backup-content>

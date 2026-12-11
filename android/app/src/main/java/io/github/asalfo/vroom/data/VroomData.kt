@@ -1,9 +1,13 @@
 package io.github.asalfo.vroom.data
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.github.asalfo.vroom.draw.VehicleArt
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 /** A text in the three languages, keyed by "es", "fr", "en". */
 typealias L10n = Map<String, String>
@@ -32,8 +36,13 @@ class Vehicle(
     val parts: List<String>, val shapes: List<Shape>,
     /** The wheels you can see: centre x, y and radius. */
     val wheels: List<FloatArray>,
+    /** A vehicle made from a photo: its picture, and the id of the drawn vehicle it looks like. */
+    val photo: File? = null, val like: String? = null,
 ) {
-    val art: VehicleArt by lazy { VehicleArt(shapes) }
+    val art: VehicleArt by lazy { VehicleArt(shapes, photo) }
+
+    /** What kind of vehicle it is: for one from a photo, the one it looks like. */
+    val kind get() = like ?: id
 
     /**
      * Colouring: for every shape, the one whose colour it takes: itself; a bigger one it belongs to
@@ -84,8 +93,11 @@ class VroomData(
     /** Groups of vehicles that look alike (for the pairs game). */
     val lookalikes: List<List<String>>,
     val jobs: List<JobDef>,
-    val vehicles: List<Vehicle>,
+    vehicles: List<Vehicle>,
 ) {
+    /** The drawn vehicles, then the ones made from photos. */
+    var vehicles by mutableStateOf(vehicles)
+
     fun vehicle(id: String) = vehicles.first { it.id == id }
 
     companion object {

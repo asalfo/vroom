@@ -176,6 +176,17 @@ const TXT = {
   micQuiet: { es: 'No se oye nada. Prueba otra vez.', fr: "On n'entend rien. Essayez encore.", en: 'Nothing was heard. Try again.' },
   // the child's own vehicles (mine: true)
   garage: { es: 'Mi garaje', fr: 'Mon garage', en: 'My garage' },
+  // a vehicle made from a photo
+  photoAdd: { es: 'Añadir un vehículo', fr: 'Ajouter un véhicule', en: 'Add a vehicle' },
+  photoTake: { es: 'Saca una foto del vehículo, de lado y con buena luz.', fr: 'Prenez le véhicule en photo, de côté et avec une bonne lumière.', en: 'Take a photo of the vehicle from the side, in good light.' },
+  photoCamera: { es: 'Cámara', fr: 'Appareil photo', en: 'Camera' },
+  photoGallery: { es: 'Galería', fr: 'Galerie', en: 'Gallery' },
+  photoPrivate: { es: 'La foto se queda en este dispositivo.', fr: 'La photo reste sur cet appareil.', en: 'The photo stays on this device.' },
+  photoBad: { es: 'No se ha podido usar la foto. Prueba con otra.', fr: "Impossible d'utiliser la photo. Essayez-en une autre.", en: 'That photo could not be used. Try another one.' },
+  photoTrace: { es: 'Rodea el vehículo con el dedo.', fr: 'Entourez le véhicule avec le doigt.', en: 'Draw around the vehicle with your finger.' },
+  photoName: { es: 'Nombre (si tiene)', fr: "Nom (s'il en a un)", en: 'Name (if it has one)' },
+  photoLike: { es: '¿A qué vehículo se parece?', fr: 'À quel véhicule ressemble-t-il ?', en: 'Which vehicle does it look like?' },
+  photoDone: { es: '¡Ya está en tu garaje!', fr: 'Il est dans ton garage !', en: 'It is in your garage!' },
   // "Let's work": the forklift takes each box to the shelf of the same colour
   job: { es: 'A trabajar', fr: 'Au travail', en: "Let's work" },
   jobRed: { es: '¡Lleva la caja roja al estante rojo!', fr: "Porte la caisse rouge sur l'étagère rouge !", en: 'Take the red box to the red shelf!' },

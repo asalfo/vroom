@@ -52,7 +52,7 @@ fun PaintPickScreen() {
     Column(Modifier.fillMaxSize().then(ScreenPad)) {
         TopBar(app::back) { Text(app.t("paint"), style = big(28)) }
         CategoryChips()
-        VehicleGrid(Modifier.weight(1f), look = { app.painted(it.id) ?: it }) { app.go(Screen.Paint(it.id)) }
+        VehicleGrid(Modifier.weight(1f), look = { app.painted(it.id) ?: it }, show = { it.photo == null }) { app.go(Screen.Paint(it.id)) }
     }
 }
 

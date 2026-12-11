@@ -20,7 +20,7 @@ Default language: **Spanish (es-ES)**. Add French (fr-FR) and English (en-GB) as
 > 🔧 **El taller:** arregla los vehículos que llegan averiados.
 > 👂 **¿Qué suena?**, 🎨 **Colorear**, 🔢 **Contar** y 🃏 **Parejas.**
 >
-> 👨‍👩‍👧 **Para las familias:** grabad los nombres con vuestra propia voz y elegid cuánto tiempo se puede jugar.
+> 👨‍👩‍👧 **Para las familias:** añadid vuestros propios vehículos con una foto, grabad los nombres con vuestra voz y elegid cuánto tiempo se puede jugar.
 >
 > 🗣️ Todo se dice en voz alta en **español, francés e inglés**: no hace falta saber leer.
 > 🔊 Cada vehículo tiene su sonido: motores, sirenas, bocinas, campanas…
@@ -43,7 +43,7 @@ Default language: **Spanish (es-ES)**. Add French (fr-FR) and English (en-GB) as
 > 🔧 **L'atelier :** répare les véhicules en panne.
 > 👂 **Quel est ce bruit ?**, 🎨 **Colorier**, 🔢 **Compter** et 🃏 **Les paires.**
 >
-> 👨‍👩‍👧 **Pour les familles :** enregistrez les noms avec votre propre voix et choisissez le temps de jeu.
+> 👨‍👩‍👧 **Pour les familles :** ajoutez vos propres véhicules avec une photo, enregistrez les noms avec votre voix et choisissez le temps de jeu.
 >
 > 🗣️ Tout est dit à voix haute en **espagnol, français et anglais** : pas besoin de savoir lire.
 > 🔊 Chaque véhicule a son bruit : moteurs, sirènes, klaxons, cloches…
@@ -66,7 +66,7 @@ Default language: **Spanish (es-ES)**. Add French (fr-FR) and English (en-GB) as
 > 🔧 **The workshop:** repair the vehicles that break down.
 > 👂 **What's that sound?**, 🎨 **Colouring**, 🔢 **Count** and 🃏 **Pairs.**
 >
-> 👨‍👩‍👧 **For families:** record the names in your own voice and choose how long to play.
+> 👨‍👩‍👧 **For families:** add your own vehicles with a photo, record the names in your own voice and choose how long to play.
 >
 > 🗣️ Everything is spoken aloud in **Spanish, French and English**, so no reading needed.
 > 🔊 Every vehicle has its own sound: engines, sirens, horns, bells…
@@ -90,7 +90,8 @@ Default language: **Spanish (es-ES)**. Add French (fr-FR) and English (en-GB) as
 - **App access:** All functionality available without special access.
 - **Target audience:** Ages 5 and under (you may also tick 6–8). This puts the app under the **Families policy**.
 - **Content rating questionnaire:** no violence, no fear, no sexual content, no gambling, no user interaction, no sharing of location, no purchases → expect *PEGI 3 / Everyone*.
-- **Data safety:** *No data collected* and *No data shared*. (Settings, stars, pictures and voice recordings stay on the device and are never transmitted.)
+- **Data safety:** *No data collected* and *No data shared*. (Settings, stars, pictures, photos and voice recordings stay on the device and are never transmitted.)
 - **Microphone permission (RECORD_AUDIO):** only for "Your voices" in Settings, where grown-ups record the vehicle names; asked for when they touch the record button.
+- **Camera / photos:** no permission is declared: "Add a vehicle" uses the phone's camera app and the system photo picker. Photos stay on the device.
 - **Government app / financial features / health:** No.
 - **News app:** No.

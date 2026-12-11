@@ -1,5 +1,6 @@
 package io.github.asalfo.vroom.draw
 
+import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Region
@@ -16,11 +17,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -31,7 +35,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.IntSize
 import io.github.asalfo.vroom.data.Shape
+import java.io.File
 import kotlin.math.min
 
 /** Size of the picture every vehicle is drawn in (same as the website's SVG viewBox). */
@@ -56,7 +62,10 @@ data class PartFx(
  * A vehicle ready to draw: every shape turned once into a Path, plus what's needed to find
  * which part a finger touched. Built lazily per vehicle and kept for the whole run.
  */
-class VehicleArt(shapes: List<Shape>) {
+class VehicleArt(shapes: List<Shape>, photo: File? = null) {
+
+    /** A vehicle made from a photo is just this picture, with no parts. */
+    private val picture: ImageBitmap? by lazy { photo?.let { BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }
 
     private class Item(
         val path: Path,
@@ -122,7 +131,7 @@ class VehicleArt(shapes: List<Shape>) {
     }
 
     /** Box around the whole drawing. */
-    val bounds: Rect = items.filter { it.text == null }.map { it.path.getBounds() }.reduce(::union)
+    val bounds: Rect = if (items.isEmpty()) Rect(10f, 20f, 390f, 285f) else items.filter { it.text == null }.map { it.path.getBounds() }.reduce(::union)
 
     /** Every separate shape of a part, e.g. each wheel on its own. */
     fun shapeBounds(part: String): List<Rect> = items.filter { it.part == part && it.text == null }.map { it.path.getBounds() }
@@ -215,7 +224,8 @@ class VehicleArt(shapes: List<Shape>) {
         flat: Boolean = false,
     ) = with(scope) {
         val real = realistic && !flat
-        if (real) drawShadow()
+        if (real && picture == null) drawShadow()
+        picture?.let { drawImage(it, dstSize = IntSize(VIEW_W.toInt(), VIEW_H.toInt()), filterQuality = FilterQuality.Medium) }
         if (glow.isNotEmpty()) {
             for (item in items) {
                 if (item.part !in glow) continue

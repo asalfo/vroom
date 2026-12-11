@@ -2,7 +2,7 @@
 const VERSION = 'vroom-v25';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/data.js', 'js/sound.js', 'js/voices.js', 'js/app.js',
+  'js/data.js', 'js/sound.js', 'js/voices.js', 'js/photos.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

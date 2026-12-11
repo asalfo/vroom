@@ -59,9 +59,9 @@ fun QuizScreen() {
     val (target, options) = remember(round) {
         val t = app.data.vehicles.filter { it.id != last }.random()
         last = t.id
-        t to (listOf(t) + app.data.vehicles.filter { it != t }.shuffled().take(2)).shuffled()
+        t to (listOf(t) + app.data.vehicles.filter { it.kind != t.kind }.shuffled().take(2)).shuffled()
     }
-    val q = app.where(app.vName(target), false)
+    val q = app.vText("where", target)
     var solved by remember(round) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val shakes = remember(round) { options.associate { it.id to Animatable(0f) } }
@@ -83,7 +83,7 @@ fun QuizScreen() {
             app.say(app.bravo()); app.say(cap(app.vName(target)), queue = true)
         } else {
             app.sounds.play("oops")
-            app.say(app.t("thatIs").replace("{n}", app.vName(v))); app.say(app.t("again"), queue = true)
+            app.say(app.vText("thatIs", v)); app.say(app.t("again"), queue = true)
             scope.launch { shakes[v.id]?.animateTo(0f, keyframes { durationMillis = 400; -12f at 100; 12f at 300 }) }
         }
     }
@@ -173,7 +173,7 @@ fun ListenScreen() {
             playIt(after = 2000) { delay(800); round++ }
         } else {
             app.sounds.play("oops")
-            app.say(app.t("thatIs").replace("{n}", app.vName(v))); app.say(app.t("again"), queue = true)
+            app.say(app.vText("thatIs", v)); app.say(app.t("again"), queue = true)
             scope.launch { shakes[v.id]?.animateTo(0f, keyframes { durationMillis = 400; -12f at 100; 12f at 300 }) }
             playIt(after = 3600) // hear it once more
         }
