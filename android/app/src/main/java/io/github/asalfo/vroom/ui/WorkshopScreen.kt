@@ -219,7 +219,7 @@ fun WorkshopScreen() {
     val root = remember { Ref() }
     val car = remember { Ref() }
 
-    fun say(key: String, queue: Boolean = false) = app.say(app.t(key), queue = queue)
+    fun say(key: String, queue: Boolean = false) = app.sayQ({ app.t(key, it) }, queue)
     fun partName() = app.pName(job.part!!)
     val complete = if (job.part != null) stage == Stage.DONE else job.fixed.size >= job.problems.size
 
@@ -228,7 +228,7 @@ fun WorkshopScreen() {
         app.sounds.play(job.v.sound)
         drive.animateTo(0f, tween(1600, easing = FastOutSlowInEasing))
         arrived = true
-        app.say(app.t("arrives").replace("{n}", app.vName(job.v)))
+        app.sayQ({ app.t("arrives", it).replace("{n}", app.vName(job.v, it)) })
         if (job.part != null) say("broken", queue = true)
         else job.problems.forEach { say(it.key, queue = true) }
     }
@@ -254,7 +254,7 @@ fun WorkshopScreen() {
         delay(500)
         app.sounds.play("win"); app.celebrate(); app.addStar()
         app.sayBravo()
-        app.say(app.t("fixed").replace("{N}", cap(app.vName(job.v))).replace("{n}", app.vName(job.v)), queue = true)
+        app.sayQ({ app.t("fixed", it).replace("{N}", cap(app.vName(job.v, it))).replace("{n}", app.vName(job.v, it)) }, queue = true)
         delay(2600)
         app.sounds.play(job.v.sound)
         drive.animateTo(1.3f, tween(1500, easing = FastOutSlowInEasing))
@@ -267,8 +267,8 @@ fun WorkshopScreen() {
         when (stage) {
             Stage.FOUND -> {
                 app.sounds.play("beep")
-                app.say(app.t("found").replace("{n}", partName()))
-                app.say(app.t("mustChange").replace("{n}", partName()), queue = true)
+                app.sayQ({ app.t("found", it).replace("{n}", app.pName(job.part!!, it)) })
+                app.sayQ({ app.t("mustChange", it).replace("{n}", app.pName(job.part!!, it)) }, queue = true)
                 delay(3000); stage = Stage.SPARES
             }
             Stage.SPARES -> say("pickSpare")
@@ -355,7 +355,7 @@ fun WorkshopScreen() {
             fix(p)
         } else if (job.pending.isNotEmpty()) {
             app.sounds.play("oops")
-            app.say(app.t("useTool").replace("{n}", app.t(job.pending.first().tool.key)))
+            app.sayQ({ l -> app.t("useTool", l).replace("{n}", app.t(job.pending.first().tool.key, l)) })
         }
     }
 
@@ -373,8 +373,8 @@ fun WorkshopScreen() {
         if (p == job.part) { picked = p; stage = Stage.PICKED }
         else {
             app.sounds.play("oops")
-            app.say(app.t("thatIs").replace("{n}", app.pName(p)))
-            app.say(app.t("needN").replace("{n}", partName()), queue = true)
+            app.sayQ({ app.t("thatIs", it).replace("{n}", app.pName(p, it)) })
+            app.sayQ({ app.t("needN", it).replace("{n}", app.pName(job.part!!, it)) }, queue = true)
         }
     }
 

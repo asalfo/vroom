@@ -1477,9 +1477,9 @@ function workshop() {
     carBox.style.transform = 'none';
     later(() => {
       job.arrived = true;
-      say(t('arrives').replace('{n}', vName(v)));
-      if (repair) say(t('broken'), S.lang, true);
-      else job.problems.forEach((p) => say(t(PROBLEMS[p].key), S.lang, true));
+      sayQ((l) => t('arrives', l).replace('{n}', vName(v, l)));
+      if (repair) sayQ((l) => t('broken', l), true);
+      else job.problems.forEach((p) => sayQ((l) => t(PROBLEMS[p].key, l), true));
       armHint();
     }, 1600);
   }
@@ -1494,7 +1494,7 @@ function workshop() {
       const p = pending()[0];
       if (!p) return;
       box.querySelector(`[data-tool=${PROBLEMS[p].tool}]`)?.classList.add('bounce');
-      say(t(PROBLEMS[p].key));
+      sayQ((l) => t(PROBLEMS[p].key, l));
     }, 9000);
   }
 
@@ -1505,7 +1505,7 @@ function workshop() {
       const tool = btn.dataset.tool;
       draggable(btn, {
         icon: () => TOOLS[tool].icon,
-        onTap: () => { armHint(); say(t(TOOLS[tool].key)); },
+        onTap: () => { armHint(); sayQ((l) => t(TOOLS[tool].key, l)); },
         onStart: armHint,
         onMove: (x, y) => tool === 'sponge' && scrub(x, y),
         onDrop: (x, y) => drop(tool, x, y),
@@ -1540,7 +1540,7 @@ function workshop() {
     const v = job.v;
     later(() => {
       Sound.play('win'); confetti(); addStar();
-      sayBravo(); say(t('fixed').replace('{N}', cap(vName(v))).replace('{n}', vName(v)), S.lang, true);
+      sayBravo(); sayQ((l) => t('fixed', l).replace('{N}', cap(vName(v, l))).replace('{n}', vName(v, l)), true);
       later(() => {
         Sound.play(v.sound);
         carBox.style.transition = 'transform 1.5s ease-in-out';
@@ -1588,7 +1588,7 @@ function workshop() {
       fix(p);
     } else if (pending().length) {
       Sound.play('oops');
-      say(t('useTool').replace('{n}', t(TOOLS[PROBLEMS[pending()[0]].tool].key)));
+      sayQ((l) => t('useTool', l).replace('{n}', t(TOOLS[PROBLEMS[pending()[0]].tool].key, l)));
     }
   }
 
@@ -1635,11 +1635,11 @@ function workshop() {
     }
     job.svg.appendChild(crack);
     job.stage = 'diagnose';
-    job.hint = () => { box.querySelector('[data-lens]')?.classList.add('bounce'); say(t('broken')); };
+    job.hint = () => { box.querySelector('[data-lens]')?.classList.add('bounce'); sayQ((l) => t('broken', l)); };
     box.innerHTML = `<button class="tool" data-lens aria-label="${t('tLens')}">🔍</button>`;
     draggable(box.querySelector('[data-lens]'), {
       icon: () => '🔍',
-      onTap: () => { armHint(); say(t('tLens')); },
+      onTap: () => { armHint(); sayQ((l) => t('tLens', l)); },
       onStart: armHint,
       onMove: (x, y) => look(x, y),
       onDrop: (x, y) => look(x, y),
@@ -1666,8 +1666,8 @@ function workshop() {
     document.querySelector('.tool-drag')?.remove();
     partGroups().forEach((g) => g.classList.add('found'));
     Sound.play('beep');
-    say(t('found').replace('{n}', partName()));
-    say(t('mustChange').replace('{n}', partName()), S.lang, true);
+    sayQ((l) => t('found', l).replace('{n}', pName(job.part, l)));
+    sayQ((l) => t('mustChange', l).replace('{n}', pName(job.part, l)), true);
     armHint();
     later(sparesPanel, 3000);
   }
@@ -1678,8 +1678,8 @@ function workshop() {
     const others = shuffle(job.v.parts.filter((p) => p !== job.part)).slice(0, 2);
     const cards = shuffle([job.part, ...others]);
     box.innerHTML = cards.map((p) => `<button class="tool spare" data-spare="${p}" aria-label="${pName(p)}">${partPicture(p, true)}</button>`).join('');
-    job.hint = () => { box.querySelector(`[data-spare="${job.part}"]`)?.classList.add('bounce'); say(t('pickSpare')); };
-    say(t('pickSpare'));
+    job.hint = () => { box.querySelector(`[data-spare="${job.part}"]`)?.classList.add('bounce'); sayQ((l) => t('pickSpare', l)); };
+    sayQ((l) => t('pickSpare', l));
     armHint();
     box.querySelectorAll('[data-spare]').forEach((btn) => (btn.onclick = () => {
       if (job.stage !== 'spares') return;
@@ -1688,13 +1688,13 @@ function workshop() {
       if (p === job.part) {
         Sound.play('pop');
         btn.classList.add('right');
-        say(t('thatsIt')); sayPart(job.part, true);
+        sayQ((l) => t('thatsIt', l)); sayPart(job.part, true);
         job.stage = 'picked';
         later(removePanel, 2200);
       } else {
         btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
         Sound.play('oops');
-        say(t('thatIs').replace('{n}', pName(p))); say(t('needN').replace('{n}', partName()), S.lang, true);
+        sayQ((l) => t('thatIs', l).replace('{n}', pName(p, l))); sayQ((l) => t('needN', l).replace('{n}', pName(job.part, l)), true);
       }
     }));
   }
@@ -1707,8 +1707,8 @@ function workshop() {
     trash.className = 'trash';
     trash.textContent = '🗑️';
     app.querySelector('.garage').appendChild(trash);
-    job.hint = () => { trash.classList.add('bounce'); partGroups().forEach((g) => g.classList.add('found')); say(t('removeOld')); };
-    say(t('removeOld'));
+    job.hint = () => { trash.classList.add('bounce'); partGroups().forEach((g) => g.classList.add('found')); sayQ((l) => t('removeOld', l)); };
+    sayQ((l) => t('removeOld', l));
     armHint();
     // drag the broken part itself off the vehicle
     const groups = partGroups();
@@ -1760,8 +1760,8 @@ function workshop() {
     job.svg.appendChild(slot);
     box.innerHTML = `<button class="tool spare" data-new aria-label="${partName()}">${partPicture(job.part, true)}</button>`;
     const btn = box.querySelector('[data-new]');
-    job.hint = () => { btn.classList.add('bounce'); slot.classList.add('pulse'); say(t('mountNew')); };
-    say(t('mountNew'));
+    job.hint = () => { btn.classList.add('bounce'); slot.classList.add('pulse'); sayQ((l) => t('mountNew', l)); };
+    sayQ((l) => t('mountNew', l));
     armHint();
     draggable(btn, {
       icon: () => partPicture(job.part, true),
@@ -1803,8 +1803,8 @@ function workshop() {
     }
     const size = Math.max(11, Math.min(18, Math.max(b.width, b.height) * 0.14));
     let left = spots.length;
-    job.hint = () => { job.svg.querySelectorAll('.bolt:not(.tight)').forEach((x) => x.classList.add('pulse')); say(t('tighten')); };
-    say(t('tighten'));
+    job.hint = () => { job.svg.querySelectorAll('.bolt:not(.tight)').forEach((x) => x.classList.add('pulse')); sayQ((l) => t('tighten', l)); };
+    sayQ((l) => t('tighten', l));
     armHint();
     for (const s of spots) {
       const g = svgEl('g', { class: 'bolt', transform: `translate(${s.x} ${s.y})` });
