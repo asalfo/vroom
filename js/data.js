@@ -67,6 +67,43 @@ const sportWheel = (cx, cy, r) =>
     const a = ((d - 90) * Math.PI) / 180;
     return `M${cx} ${cy} L${(cx + Math.cos(a) * r * 0.6).toFixed(1)} ${(cy + Math.sin(a) * r * 0.6).toFixed(1)}`;
   }).join(' '), 3.5, '#dfe3e7') + C(cx, cy, r * 0.16, '#5a6066');
+// a farm tyre: black, with chunky lugs all around, and a coloured rim (toy tractors)
+const farmWheel = (cx, cy, r, rim) =>
+  C(cx, cy, r, '#1f1f1f') +
+  [...Array(18)].map((_, k) => {
+    const a = (k * 20 * Math.PI) / 180, w = 0.08;
+    const pt = (ang, rr) => `${(cx + Math.cos(ang) * rr).toFixed(1)} ${(cy + Math.sin(ang) * rr).toFixed(1)}`;
+    return P(`M${pt(a - w, r - 2)} L${pt(a - w, r + 6)} L${pt(a + w, r + 6)} L${pt(a + w, r - 2)} Z`, '#1f1f1f');
+  }).join('') +
+  C(cx, cy, r * 0.82, '#2d2d2d') + C(cx, cy, r * 0.58, rim) + C(cx, cy, r * 0.42, rim) + C(cx, cy, r * 0.16, '#2b2b2b');
+// a toy truck tyre: grey or black, with a plain rim and a hub
+const toyWheel = (cx, cy, r, tyre = '#2d2d2d', rim = '#d0d4d8') =>
+  C(cx, cy, r, tyre) + C(cx, cy, r * 0.62, rim) + C(cx, cy, r * 0.22, '#9aa0a6');
+// a white fire monster truck, or a red one (two of the child's toys)
+const fireMonster = (main, back, rim) =>
+  G('hose', P('M120 96 L150 92 L116 32 L90 40 Z', '#9ea4ab') + P('M90 40 L116 32 L136 12 L120 8 Z', '#9ea4ab') + C(130, 92, 9, '#7d848b') + C(103, 36, 6, '#7d848b')) +
+  G('suspension', R(96, 152, 40, 10, '#444', 4) + R(268, 152, 40, 10, '#444', 4) +
+    L('M116 156 L104 150 L128 144 L104 138 L128 132 L116 126 M288 156 L276 150 L300 144 L276 138 L300 132 L288 126', 6, '#c9c9c9')) +
+  G('body', P('M60 150 L60 96 Q60 86 70 86 L220 86 L220 150 Z', back) + R(76, 102, 30, 34, '#ffffff', 4) + R(84, 110, 14, 18, back, 3) +
+    L('M120 104 L206 104 M120 118 L206 118 M120 132 L206 132', 4, '#8a1030') + R(52, 136, 300, 22, '#2b2b2b', 6) +
+    P('M236 140 L330 140 L318 152 L248 152 Z', '#2b2b2b') + P('M250 142 L300 142 L292 150 L258 150 Z', '#ffffff')) +
+  G('cabin', P('M214 150 L214 70 Q214 54 232 54 L316 54 Q334 54 342 70 L352 96 L352 150 Z', main) + R(334, 104, 18, 30, '#2b2b2b', 4) +
+    L('M338 112 L350 112 M338 120 L350 120 M338 128 L350 128', 3, '#ffffff')) +
+  G('window', P('M226 66 L294 66 L294 100 L226 100 Z', '#24323d') + P('M304 66 L328 66 L344 100 L304 100 Z', '#24323d') + L('M236 74 L250 92', 3, '#5b7384')) +
+  G('headlight', E(350, 112, 5, 9, '#ffe066') + R(222, 46, 30, 9, '#3aa0ff', 4)) +
+  G('wheel', monsterRim(110, 222, 66, rim) + monsterRim(298, 222, 66, rim));
+const monsterRim = (cx, cy, r, rim) =>
+  C(cx, cy, r, '#2d2d2d') +
+  [...Array(16)].map((_, k) => {
+    const a = (k * 22.5 * Math.PI) / 180, w = 0.1;
+    const pt = (ang, rr) => `${(cx + Math.cos(ang) * rr).toFixed(1)} ${(cy + Math.sin(ang) * rr).toFixed(1)}`;
+    return P(`M${pt(a - w, r - 2)} L${pt(a - w, r + 5)} L${pt(a + w, r + 5)} L${pt(a + w, r - 2)} Z`, '#2d2d2d');
+  }).join('') +
+  C(cx, cy, r * 0.78, '#3a3a3a') + C(cx, cy, r * 0.48, rim) + C(cx, cy, r * 0.3, '#c4c9ce') +
+  [0, 72, 144, 216, 288].map((d) => {
+    const a = ((d - 90) * Math.PI) / 180;
+    return C((cx + Math.cos(a) * r * 0.2).toFixed(1), (cy + Math.sin(a) * r * 0.2).toFixed(1), r * 0.06, '#8a8a8a');
+  }).join('');
 const rollers = (xs, y) => xs.map((x) => C(x, y, 14, '#888')).join('');
 
 // ---------- categories ----------
@@ -122,8 +159,8 @@ const NUMBERS = [
 // ---------- vehicles that look alike ----------
 // The pairs game never uses two of the same group at once.
 const LOOKALIKES = [
-  ['tractor', 'oldtractor', 'tractortrailer'], ['forklift', 'forkliftk5'], ['monstertruck', 'colormonster'], ['garbage', 'recycling'],
-  ['excavator', 'backhoe', 'wheelloader', 'mybackhoe'], ['car', 'taxi', 'police', 'sportscar'], ['moto', 'scooter', 'quad'], ['snowplow', 'towtruck'], ['tram', 'bus', 'metro'],
+  ['tractor', 'oldtractor', 'tractortrailer', 'redtractor', 'greentractor'], ['forklift', 'forkliftk5'], ['monstertruck', 'colormonster', 'whitemonster', 'redmonster'], ['firetruck', 'woodfiretruck', 'firebrigade'], ['mixer', 'mymixer'], ['garbage', 'recycling', 'mygarbage'],
+  ['excavator', 'backhoe', 'wheelloader', 'mybackhoe', 'catexcavator', 'whiteexcavator'], ['car', 'taxi', 'police', 'sportscar'], ['moto', 'scooter', 'quad'], ['snowplow', 'towtruck'], ['tram', 'bus', 'metro'],
   ['plane', 'fireplane'], ['boat', 'lifeboat'], ['icecream', 'camper'],
 ];
 
@@ -433,6 +470,102 @@ const VEHICLES = [
       G('wheel', W(138, 222, 44, '#333333') + W(272, 230, 36, '#333333')),
   },
   {
+    id: 'redtractor', cat: 'work', mine: true, sound: 'engine',
+    name: { es: 'el tractor rojo', fr: 'le tracteur rouge', en: 'red tractor' },
+    use: {
+      es: 'El tractor rojo tiene una cabina con techo blanco y ruedas enormes con tacos para no resbalar en el barro.',
+      fr: 'Le tracteur rouge a une cabine au toit blanc et des roues énormes à crampons pour ne pas glisser dans la boue.',
+      en: 'The red tractor has a cab with a white roof and huge knobbly wheels so it does not slip in the mud.',
+    },
+    svg:
+      G('exhaust', R(222, 54, 12, 84, '#2b2b2b', 4) + R(219, 50, 18, 8, '#1a1a1a', 3)) +
+      G('cabin', R(94, 52, 116, 118, '#2b2b2b', 6) + R(80, 36, 142, 20, '#e4e4e4', 7) + L('M92 44 L214 44', 3, '#c4c4c4') +
+        R(104, 128, 96, 48, '#e9e9e9', 6) + L('M238 66 L262 56 L264 88', 5, '#c4c4c4')) +
+      G('window', R(104, 62, 46, 62, GLASS, 4) + R(158, 62, 42, 62, GLASS, 4) + L('M114 72 L132 110', 2, '#ffffff')) +
+      G('engine', P('M206 132 L336 124 Q366 124 368 150 L370 200 L206 200 Z', '#e8323a') + P('M336 128 Q362 130 366 150 L368 196 L338 196 Z', '#2b2b2b') +
+        L('M246 140 L246 166 M254 140 L254 166 M262 140 L262 166 M270 140 L270 166 M278 140 L278 166', 3, '#2b2b2b') +
+        R(212, 138, 28, 14, '#ffffff', 3) + P('M296 150 L326 140 L326 178 L304 178 Z', '#2b2b2b')) +
+      R(196, 172, 22, 50, '#2b2b2b', 4) + L('M200 186 L214 186 M200 200 L214 200', 3, '#555') +
+      G('body', P('M40 196 Q42 124 120 120 Q196 122 204 186 L190 188 Q182 140 120 138 Q60 140 56 198 Z', '#e8323a')) +
+      G('wheel', farmWheel(120, 212, 60, '#e8323a') + farmWheel(304, 234, 40, '#e8323a')),
+  },
+  {
+    id: 'greentractor', cat: 'work', mine: true, sound: 'engine',
+    name: { es: 'el tractor verde', fr: 'le tracteur vert', en: 'green tractor' },
+    use: {
+      es: 'El tractor verde no tiene ventanas: el conductor se sienta al aire libre. ¡Sus ruedas son de color rosa!',
+      fr: "Le tracteur vert n'a pas de vitres : le conducteur est assis en plein air. Ses roues sont roses !",
+      en: 'The green tractor has no windows: the driver sits in the open air. Its wheels are pink!',
+    },
+    svg:
+      G('exhaust', R(214, 68, 10, 66, '#2b2b2b', 4) + R(211, 64, 16, 8, '#1a1a1a', 3)) +
+      G('seat', P('M112 140 L112 96 Q112 84 124 84 L140 84 Q150 84 150 96 L150 140 Z', '#f4f4f4') + R(104, 134, 70, 16, '#f4f4f4', 5) + L('M196 116 L182 96 M176 92 L190 100', 5, '#2b2b2b')) +
+      G('cabin', L('M88 162 L94 50 L192 50 L206 132', 9, '#a8d84a') + L('M88 50 L198 50', 12, '#a8d84a') + L('M140 50 L142 80', 6, '#a8d84a') +
+        L('M98 58 L188 58', 3, '#8cbc32')) +
+      G('engine', P('M200 132 L332 130 Q366 132 368 158 L368 204 L200 204 Z', '#a8d84a') + P('M336 132 Q364 136 366 158 L368 200 L340 200 Z', '#2b2b2b') +
+        L('M226 150 L320 146', 3, '#8cbc32') + R(178, 168, 26, 56, '#a8d84a', 4) + L('M182 182 L200 182 M182 196 L200 196 M182 210 L200 210', 3, '#8cbc32')) +
+      R(328, 206, 46, 18, '#2b2b2b', 4) +
+      G('body', P('M42 200 Q44 128 120 124 Q194 126 200 190 L186 192 Q180 144 120 142 Q62 144 58 202 Z', '#a8d84a')) +
+      G('wheel', farmWheel(120, 214, 56, '#e0306a') + farmWheel(306, 236, 38, '#e0306a')),
+  },
+  {
+    id: 'catexcavator', cat: 'work', mine: true, sound: 'engine',
+    name: { es: 'la excavadora amarilla', fr: 'la pelleteuse jaune', en: 'yellow excavator' },
+    use: {
+      es: 'La excavadora amarilla tiene ruedas en vez de orugas, así puede ir por la carretera. ¡Su brazo largo cava muy hondo!',
+      fr: 'La pelleteuse jaune a des roues au lieu de chenilles, alors elle peut rouler sur la route. Son long bras creuse très profond !',
+      en: 'The yellow excavator has wheels instead of tracks, so it can drive on the road. Its long arm digs really deep!',
+    },
+    svg:
+      R(96, 196, 196, 26, '#f2c200', 6) + L('M110 208 L280 208', 3, '#d9a800') +
+      G('engine', R(70, 138, 150, 60, '#f2c200', 8) + R(70, 174, 150, 24, '#2b2b2b', 6) + L('M86 150 L86 166 M96 150 L96 166 M106 150 L106 166', 3, '#d9a800')) +
+      G('cabin', R(150, 78, 86, 120, '#f2c200', 10) + R(144, 72, 98, 12, '#2b2b2b', 5)) +
+      G('window', R(164, 92, 58, 52, '#2b2b2b', 6) + R(170, 98, 46, 40, GLASS, 4) + L('M178 104 L190 130', 2, '#ffffff')) +
+      G('arm', P('M226 160 L250 150 L318 46 L296 36 Z', '#f2c200') + L('M244 148 L300 60', 6, '#2b2b2b') + R(300, 20, 30, 22, '#f2c200', 8) +
+        P('M300 40 L322 46 L344 150 L322 156 Z', '#f2c200') + C(234, 156, 8, '#555') + C(308, 42, 8, '#555') + C(334, 150, 6, '#555')) +
+      G('bucket', P('M314 146 L382 150 L388 214 L350 222 L318 196 Z', '#f2c200') + L('M320 160 L380 162', 4, '#d9a800')) +
+      G('wheel', toyWheel(130, 232, 34, '#1f1f1f', '#f2c200') + toyWheel(262, 232, 34, '#1f1f1f', '#f2c200')),
+  },
+  {
+    id: 'whiteexcavator', cat: 'work', mine: true, sound: 'engine',
+    name: { es: 'la excavadora blanca', fr: 'la pelleteuse blanche', en: 'white excavator' },
+    use: {
+      es: 'La excavadora blanca es muy grande. Tiene un brazo amarillo que sube muy alto, una cuchara negra y una pala delante para no volcar.',
+      fr: 'La pelleteuse blanche est très grande. Elle a un bras jaune qui monte très haut, un godet noir et une lame devant pour ne pas tomber.',
+      en: 'The white excavator is very big. It has a yellow arm that reaches up high, a black bucket and a blade at the front so it does not tip over.',
+    },
+    svg:
+      R(60, 196, 244, 28, '#2b2b2b', 6) +
+      G('blade', R(296, 200, 40, 12, '#555', 4) + P('M330 186 L346 186 L352 252 L320 252 Z', '#3d3d3d')) +
+      G('engine', R(44, 130, 200, 70, '#f6f6f6', 10) + R(44, 176, 200, 24, '#2b2b2b', 6) + R(44, 168, 200, 10, '#f2b800', 0) + R(60, 140, 50, 26, '#2b2b2b', 6)) +
+      G('cabin', R(150, 70, 90, 130, '#2b2b2b', 8) + R(144, 62, 100, 14, '#f6f6f6', 6) + R(150, 178, 90, 18, '#f2b800', 4)) +
+      G('window', R(160, 82, 32, 92, '#d6e4ec', 4) + R(200, 82, 32, 92, '#d6e4ec', 4) + L('M168 92 L186 130', 2, '#ffffff')) +
+      G('arm', P('M222 132 L246 124 L300 16 L276 6 Z', '#f2b800') + L('M240 120 L290 26', 6, '#9ea4ab') + C(232, 130, 8, '#555') + C(288, 12, 8, '#555') +
+        P('M280 8 L300 18 L360 104 L340 116 Z', '#f2b800') + L('M296 26 L350 100', 5, '#9ea4ab') + C(350, 110, 6, '#555')) +
+      G('bucket', P('M330 106 L390 116 Q394 160 360 176 L322 166 Q312 136 330 106 Z', '#3d3d3d') + L('M334 118 L384 126', 3, '#555')) +
+      G('wheel', toyWheel(102, 236, 38, '#1f1f1f', '#2b2b2b') + toyWheel(256, 236, 38, '#1f1f1f', '#2b2b2b')),
+  },
+  {
+    id: 'mymixer', cat: 'work', mine: true, sound: 'engine',
+    name: { es: 'la hormigonera plateada', fr: 'le camion toupie argenté', en: 'silver cement mixer' },
+    use: {
+      es: 'La hormigonera plateada hace girar su bombo brillante para que el hormigón no se ponga duro antes de llegar a la obra.',
+      fr: "Le camion toupie argenté fait tourner sa toupie brillante pour que le béton ne durcisse pas avant d'arriver au chantier.",
+      en: 'The silver cement mixer spins its shiny drum so the concrete does not go hard before it reaches the building site.',
+    },
+    svg:
+      R(30, 206, 340, 20, '#2b2b2b', 4) +
+      G('pipe', P('M20 120 Q20 98 44 98 L62 98 L62 112 L44 112 Q34 112 34 122 L34 140 L20 140 Z', '#c9a05a') + P('M10 100 L54 100 L48 86 L16 86 Z', '#c9a05a')) +
+      P('M40 206 L60 132 L100 132 L100 206 Z', '#c9a05a') + L('M54 190 L92 150', 6, '#2b2b2b') + L('M54 190 L92 150', 3, '#f2c200') +
+      G('drum', P('M66 128 L120 80 Q190 52 250 86 L262 160 Q196 196 120 182 Z', '#c8ccd1') + L('M120 82 L120 182 M190 64 L196 186 M240 82 L252 164', 4, '#9aa0a6') +
+        P('M250 86 L278 100 L280 146 L262 160 Z', '#9aa0a6')) +
+      R(100, 176, 196, 30, '#c9a05a', 4) + R(132, 186, 44, 10, '#d9dde1', 3) + R(206, 184, 44, 20, '#d9dde1', 6) +
+      G('cabin', P('M286 96 L344 96 Q360 96 366 112 L378 150 L378 214 L286 214 Z', '#e8b830') + L('M300 168 L312 160 L324 168 L336 160 L348 168', 4, '#2b2b2b')) +
+      G('window', P('M300 108 L340 108 L360 148 L300 148 Z', GLASS) + L('M310 116 L320 140', 2, '#ffffff')) +
+      G('headlight', R(368, 172, 10, 16, '#ffe066', 3)) +
+      G('wheel', toyWheel(110, 236, 26) + toyWheel(170, 236, 26) + toyWheel(330, 236, 26)),
+  },
+  {
     id: 'bulldozer', cat: 'work', sound: 'engine',
     name: { es: 'el bulldozer', fr: 'le bulldozer', en: 'bulldozer' },
     use: {
@@ -634,6 +767,65 @@ const VEHICLES = [
       G('wheel', W(90, 235, 30) + W(170, 235, 30) + W(325, 235, 30)),
   },
   {
+    id: 'woodfiretruck', cat: 'rescue', mine: true, sound: 'siren',
+    name: { es: 'el camión de bomberos de madera', fr: 'le camion de pompiers en bois', en: 'wooden fire truck' },
+    use: {
+      es: 'Este camión de bomberos es de madera. Su escalera blanca gira para llegar arriba del todo.',
+      fr: 'Ce camion de pompiers est en bois. Son échelle blanche tourne pour monter tout en haut.',
+      en: 'This fire truck is made of wood. Its white ladder turns round to reach right to the top.',
+    },
+    svg:
+      G('ladder', P('M100 128 L128 118 L196 20 L172 8 Z', '#efe6dc') + L('M118 108 L178 24', 2, '#d8ccbd')) +
+      G('body', R(36, 150, 330, 92, '#c9493a', 16) + R(86, 112, 52, 46, '#b33d30', 10) +
+        P('M64 236 Q72 190 118 190 Q164 190 172 236 Z', '#9c3328') + P('M234 236 Q242 190 288 190 Q334 190 342 236 Z', '#9c3328') +
+        [[52, 166], [52, 222], [200, 222], [350, 222], [350, 166], [240, 92]].map(([x, y]) => C(x, y, 7, '#a7b0b6')).join('')) +
+      G('cabin', R(226, 80, 140, 100, '#c9493a', 16) + L('M240 200 L280 200 M240 210 L280 210', 4, '#9c3328')) +
+      G('window', R(258, 98, 80, 52, '#7a2a22', 8) + R(266, 106, 64, 36, '#5c1f19', 6)) +
+      G('hose', C(150, 172, 17, '#f1eef6') + C(150, 172, 12, '#b9a9d9') + C(150, 172, 8, '#f1eef6') + C(150, 172, 3, '#b9a9d9') + R(164, 182, 8, 16, '#e8b830', 2)) +
+      P('M 194 196 Q 184 178 196 164 Q 198 176 204 172 Q 202 160 212 152 Q 214 172 220 176 Q 226 168 224 160 Q 236 176 226 196 Z', '#f3a25a') +
+      G('wheel', toyWheel(118, 246, 34, '#6b6b6b', '#f2efe8') + toyWheel(288, 246, 34, '#6b6b6b', '#f2efe8')),
+  },
+  {
+    id: 'firebrigade', cat: 'rescue', mine: true, sound: 'siren',
+    name: { es: 'el furgón de bomberos', fr: 'le fourgon de pompiers', en: 'fire brigade truck' },
+    use: {
+      es: 'El furgón de bomberos lleva escaleras en el techo y mangueras y herramientas dentro de sus cajones.',
+      fr: 'Le fourgon de pompiers porte des échelles sur le toit et des tuyaux et des outils dans ses coffres.',
+      en: 'The fire brigade truck carries ladders on the roof, and hoses and tools in its lockers.',
+    },
+    svg:
+      R(36, 200, 330, 16, '#2b2b2b', 4) +
+      G('ladder', R(40, 70, 220, 8, '#9ea4ab', 3) + R(40, 86, 220, 8, '#9ea4ab', 3) + [56, 84, 112, 140, 168, 196, 224, 250].map((x) => R(x, 74, 6, 14, '#9ea4ab', 2)).join('')) +
+      G('body', R(36, 96, 228, 112, '#d9272e', 8) + L('M60 186 L252 186', 4, '#ffffff') + R(240, 172, 22, 30, '#d9dde1', 6)) +
+      G('door', R(54, 112, 64, 66, '#c8ccd1', 4) + L('M58 122 L114 122 M58 132 L114 132 M58 142 L114 142 M58 152 L114 152 M58 162 L114 162', 3, '#9aa0a6') +
+        R(128, 112, 54, 66, '#9aa0a6', 4) + R(190, 112, 54, 66, '#9aa0a6', 4) + C(216, 136, 12, '#d9dde1') + C(216, 156, 12, '#d9dde1') + L('M140 122 L170 168 M170 122 L140 168', 3, '#d9dde1')) +
+      G('cabin', P('M262 92 L340 92 Q356 92 360 108 L372 148 L372 212 L262 212 Z', '#d9272e') + R(266, 190, 106, 22, '#2b2b2b', 6) +
+        R(280, 160, 50, 12, '#ffffff', 3) + L('M340 168 L364 168', 4, '#ffffff')) +
+      G('window', P('M276 104 L336 104 L354 146 L276 146 Z', '#24323d') + L('M286 112 L298 138', 3, '#5b7384')) +
+      G('siren', R(276, 78, 50, 14, '#2b2b2b', 5) + C(372, 182, 7, '#3aa0ff') + C(372, 200, 7, '#3aa0ff')) +
+      G('wheel', toyWheel(110, 228, 32, '#1f1f1f', '#b4bac1') + toyWheel(316, 228, 32, '#1f1f1f', '#b4bac1')),
+  },
+  {
+    id: 'whitemonster', cat: 'rescue', mine: true, sound: 'siren',
+    name: { es: 'el camión monstruo de bomberos blanco', fr: 'le monster truck pompier blanc', en: 'white fire monster truck' },
+    use: {
+      es: 'Este camión monstruo es de los bomberos. Es blanco y rosa, salta con sus muelles ¡y apaga el fuego con su cañón de agua!',
+      fr: "Ce monster truck est celui des pompiers. Il est blanc et rose, il saute sur ses ressorts et il éteint le feu avec son canon à eau !",
+      en: 'This monster truck belongs to the firefighters. It is white and pink, it bounces on its springs and puts out fires with its water cannon!',
+    },
+    svg: fireMonster('#f6f6f6', '#d81b60', '#f6f6f6'),
+  },
+  {
+    id: 'redmonster', cat: 'rescue', mine: true, sound: 'siren',
+    name: { es: 'el camión monstruo de bomberos rojo', fr: 'le monster truck pompier rouge', en: 'red fire monster truck' },
+    use: {
+      es: 'El camión monstruo rojo también es de los bomberos. ¡Con sus ruedas gigantes llega al fuego aunque haya piedras!',
+      fr: 'Le monster truck rouge est aussi celui des pompiers. Avec ses roues géantes, il arrive au feu même sur les cailloux !',
+      en: 'The red monster truck belongs to the firefighters too. With its giant wheels it gets to the fire even over rocks!',
+    },
+    svg: fireMonster('#e0243a', '#c4182c', '#9ea4ab'),
+  },
+  {
     id: 'police', cat: 'rescue', sound: 'police',
     name: { es: 'el coche de policía', fr: 'la voiture de police', en: 'police car' },
     use: {
@@ -732,6 +924,26 @@ const VEHICLES = [
       G('bin', R(12, 135, 40, 58, '#ffd400', 5) + R(8, 126, 48, 12, '#d9b400', 4) + L('M52 155 L60 155', 6)) +
       G('cabin', cab(268, '#2f7fd6')) +
       G('wheel', W(100, 236, 30) + W(180, 236, 30) + W(318, 236, 30)),
+  },
+  {
+    id: 'mygarbage', cat: 'city', mine: true, sound: 'engine',
+    name: { es: 'el camión de la basura blanco y verde', fr: 'le camion poubelle blanc et vert', en: 'white and green garbage truck' },
+    use: {
+      es: 'El camión de la basura blanco y verde recoge la basura y la aplasta dentro de su caja para que quepa mucha más.',
+      fr: "Le camion poubelle blanc et vert ramasse les déchets et les écrase dans sa benne pour en mettre beaucoup plus.",
+      en: 'The white and green garbage truck picks up the rubbish and squashes it inside its box so lots more fits in.',
+    },
+    svg:
+      R(50, 188, 300, 22, '#b4bac1', 4) + R(150, 186, 60, 18, '#9aa0a6', 4) +
+      G('bin', P('M20 84 L46 72 L58 186 L30 192 Q16 140 20 84 Z', '#2fa865') + C(40, 86, 9, '#23864f')) +
+      G('container', P('M44 74 L232 64 L236 190 L48 190 Z', '#3cc47a') + L('M96 72 L98 188 M148 68 L150 188 M196 66 L198 188', 4, '#2fa865') +
+        P('M210 92 L218 108 L214 108 L222 124 L216 124 L224 140 L196 140 L204 124 L198 124 L206 108 L202 108 Z', '#ffffff') +
+        P('M164 100 L178 100 L176 130 L166 130 Z', 'none') + L('M164 100 L178 100 L176 130 L166 130 Z M162 96 L180 96', 3, '#ffffff') +
+        L('M110 104 L124 98 L138 106 M110 126 L124 132 L138 124', 3, '#ffffff')) +
+      G('cabin', P('M234 70 L312 70 Q330 70 334 88 L346 140 L350 196 L234 196 Z', '#f6f6f6') + R(246, 52, 26, 18, '#3cc47a', 4) +
+        R(272, 154, 54, 16, '#2b2b2b', 4) + P('M286 150 L298 140 L310 150 Z', '#e53935') + R(340, 150, 26, 42, '#b4bac1', 6)) +
+      G('window', P('M252 86 L312 86 L326 132 L252 132 Z', '#d6e4ec') + R(262, 96, 30, 30, '#b4bac1', 4)) +
+      G('wheel', toyWheel(98, 228, 38, '#1f1f1f', '#eceff1') + C(98, 228, 19, '#1f1f1f') + toyWheel(300, 228, 38, '#1f1f1f', '#eceff1') + C(300, 228, 19, '#1f1f1f')),
   },
   {
     id: 'taxi', cat: 'city', sound: 'horn',
