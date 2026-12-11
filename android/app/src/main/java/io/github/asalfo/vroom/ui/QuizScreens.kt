@@ -41,10 +41,10 @@ import kotlinx.coroutines.launch
 
 /** The spoken question, as a big button that says it again. */
 @Composable
-internal fun Question(text: String) {
+internal fun Question(text: String, ask: (String) -> String) {
     val app = LocalApp.current
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Chunky({ app.say(text) }, Modifier.padding(top = 4.dp, bottom = 10.dp), shape = RoundedCornerShape(26.dp)) {
+        Chunky({ app.sayQ(ask) }, Modifier.padding(top = 4.dp, bottom = 10.dp), shape = RoundedCornerShape(26.dp)) {
             Text("🔊 $text", style = big(30), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
         }
     }
@@ -61,13 +61,14 @@ fun QuizScreen() {
         last = t.id
         t to (listOf(t) + app.data.vehicles.filter { it.kind != t.kind }.shuffled().take(2)).shuffled()
     }
-    val q = app.vText("where", target)
+    val ask = { l: String -> app.vText("where", target, l) }
+    val q = ask(app.lang)
     var solved by remember(round) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val shakes = remember(round) { options.associate { it.id to Animatable(0f) } }
     val bump = remember(round) { Animatable(1f) }
 
-    LaunchedEffect(round) { app.say(q) }
+    LaunchedEffect(round) { app.sayQ(ask) }
     LaunchedEffect(solved) {
         if (!solved) return@LaunchedEffect
         bump.animateTo(1f, keyframes { durationMillis = 600; 1.12f at 300 })
@@ -90,7 +91,7 @@ fun QuizScreen() {
 
     Column(Modifier.fillMaxSize().then(ScreenPad)) {
         TopBar(app::back)
-        Question(q)
+        Question(q, ask)
         Choices(options, target, solved, shakes, bump, Modifier.weight(1f), ::tap)
     }
 }
@@ -159,8 +160,8 @@ fun ListenScreen() {
     }
 
     LaunchedEffect(round) {
-        app.say(app.t("listen"))
-        playIt(after = 1400)
+        app.sayQ({ app.t("listen", it) })
+        playIt(after = if (app.second) 3400 else 1400) // after both questions
     }
 
     fun tap(v: Vehicle) {
@@ -208,13 +209,14 @@ fun PartsScreen() {
         last = pick.first.id + pick.second
         pick
     }
-    val q = app.where(app.pName(part), app.data.parts[part]?.plural == true)
+    val ask = { l: String -> app.where(app.pName(part, l), app.data.parts[part]?.plural == true, l) }
+    val q = ask(app.lang)
     var solved by remember(round) { mutableStateOf(false) }
     var wrong by remember(round) { mutableStateOf<String?>(null) }
     val wobble = remember(round) { Animatable(0f) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(round) { app.say(q) }
+    LaunchedEffect(round) { app.sayQ(ask) }
     LaunchedEffect(solved) {
         if (!solved) return@LaunchedEffect
         delay(2600)
@@ -223,7 +225,7 @@ fun PartsScreen() {
 
     Column(Modifier.fillMaxSize().then(ScreenPad)) {
         TopBar(app::back)
-        Question(q)
+        Question(q, ask)
         Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = 10.dp).background(Color.Transparent)) {
             VehiclePicture(
                 v, Modifier.fillMaxSize(),

@@ -73,10 +73,11 @@ fun CountScreen() {
     var solved by remember(round) { mutableStateOf(false) }
     val shakes = remember(round) { sum.answers.associateWith { Animatable(0f) } }
     val scope = rememberCoroutineScope()
-    val q = app.t(if (sum.wheels) "howManyWheels" else "howMany")
+    val ask = { l: String -> app.t(if (sum.wheels) "howManyWheels" else "howMany", l) }
+    val q = ask(app.lang)
     fun word(k: Int) = cap(app.tr(app.data.numbers[k - 1]))
 
-    LaunchedEffect(round) { app.say(q) }
+    LaunchedEffect(round) { app.sayQ(ask) }
     LaunchedEffect(solved) {
         if (!solved) return@LaunchedEffect
         delay(2800)
@@ -107,8 +108,8 @@ fun CountScreen() {
     BoxWithConstraints(Modifier.fillMaxSize().then(ScreenPad)) {
         val short = maxHeight < 500.dp
         Column(Modifier.fillMaxSize()) {
-            if (short) TopBar(app::back) { Text("🔊 $q", style = big(22), modifier = Modifier.clickable { app.say(q) }) }
-            else { TopBar(app::back); Question(q) }
+            if (short) TopBar(app::back) { Text("🔊 $q", style = big(22), modifier = Modifier.clickable { app.sayQ(ask) }) }
+            else { TopBar(app::back); Question(q, ask) }
             val number = { i: Int -> counted.indexOf(i) + 1 } // 0 = not counted yet
             if (sum.wheels) Wheels(sum.v, number, Modifier.weight(1f), ::touch)
             else Many(sum.v, sum.n, number, Modifier.weight(1f), ::touch)

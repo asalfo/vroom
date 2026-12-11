@@ -116,6 +116,8 @@ function sayBoth(name, queue = false) {
 }
 const sayName = (v, queue) => sayBoth((l) => vName(v, l), queue);
 const sayPart = (p, queue) => sayBoth((l) => pName(p, l), queue);
+// a question: in the chosen language, then in the second one
+const sayQ = (q, queue) => sayBoth(q, queue);
 const sayBravo = (queue) => sayBoth((l) => named('bravo', l), queue);
 
 // ---------- play time ----------
@@ -584,13 +586,13 @@ function quiz() {
   const target = pick(VEHICLES.filter((v) => v.id !== lastQuiz));
   lastQuiz = target.id;
   const options = shuffle([target, ...shuffle(VEHICLES.filter((v) => kind(v) !== kind(target))).slice(0, 2)]);
-  const q = vText('where', target);
+  const ql = (l) => vText('where', target, l), q = ql(S.lang);
   app.className = 'screen quiz';
   app.innerHTML = `${topbar(true)}
     <button class="question" data-q>🔊 ${q}</button>
     <div class="choices">${options.map((v) => `<button class="card" data-id="${v.id}">${svgOf(v)}</button>`).join('')}</div>`;
   bindBack(() => go(home));
-  app.querySelector('[data-q]').onclick = () => say(q);
+  app.querySelector('[data-q]').onclick = () => sayQ(ql);
   let done = false;
   app.querySelectorAll('.card').forEach((c) => (c.onclick = () => {
     if (done) return;
@@ -605,7 +607,7 @@ function quiz() {
       say(vText('thatIs', byId(c.dataset.id))); say(t('again'), S.lang, true);
     }
   }));
-  say(q);
+  sayQ(ql);
 }
 
 // ======================================================================
@@ -616,13 +618,13 @@ function partsQuiz() {
   let v, part;
   do { v = pick(VEHICLES.filter((x) => x.parts.length >= 2)); part = pick(v.parts); } while (v.id + part === lastPart);
   lastPart = v.id + part;
-  const q = whereText(pName(part), PARTS[part].pl);
+  const ql = (l) => whereText(pName(part, l), PARTS[part].pl, l), q = ql(S.lang);
   app.className = 'screen parts';
   app.innerHTML = `${topbar(true)}
     <button class="question" data-q>🔊 ${q}</button>
     <div class="big">${svgOf(v)}</div>`;
   bindBack(() => go(home));
-  app.querySelector('[data-q]').onclick = () => say(q);
+  app.querySelector('[data-q]').onclick = () => sayQ(ql);
   let done = false;
   app.querySelectorAll('.big .part').forEach((g) => (g.onclick = () => {
     if (done) return;
@@ -639,7 +641,7 @@ function partsQuiz() {
       say(t('thatIs').replace('{n}', pName(p))); say(t('again'), S.lang, true);
     }
   }));
-  say(q);
+  sayQ(ql);
 }
 
 // ======================================================================
@@ -851,7 +853,7 @@ function count() {
   const near = shuffle([n - 2, n - 1, n + 1, n + 2].filter((k) => k >= 1 && k <= 10)).slice(0, 2);
   const answers = [n, ...near].sort((a, b) => a - b);
   const word = (k) => cap(NUMBERS[k - 1][S.lang]);
-  const q = t(wheels ? 'howManyWheels' : 'howMany');
+  const ql = (l) => t(wheels ? 'howManyWheels' : 'howMany', l), q = ql(S.lang);
   const spots = wheels ? v.wheels.map(([cx, cy, r]) => `<g class="thing"><circle cx="${cx}" cy="${cy}" r="${Math.max(r, 26)}" fill="#fff" fill-opacity="0" stroke="none" pointer-events="all"/><g class="badge" stroke="none"><circle cx="${cx}" cy="${cy}" r="24" fill="#ff8a00"/><text x="${cx}" y="${cy + 12}" font-size="34" font-weight="bold" text-anchor="middle" fill="#fff"></text></g></g>`).join('') : '';
   app.className = 'screen count';
   app.innerHTML = `${topbar(true)}
@@ -860,7 +862,7 @@ function count() {
       : Array(n).fill(`<button class="thing">${svgOf(v)}<i class="badge"></i></button>`).join('')}</div>
     <div class="numbers">${answers.map((k) => `<button class="btn number" data-n="${k}">${k}</button>`).join('')}</div>`;
   bindBack(() => go(home));
-  app.querySelector('[data-q]').onclick = () => say(q);
+  app.querySelector('[data-q]').onclick = () => sayQ(ql);
   const area = app.querySelector('.things'), things = [...area.querySelectorAll('.thing')];
   if (!wheels) { // as many columns as make the pictures biggest
     const fit = () => {
@@ -902,7 +904,7 @@ function count() {
       say(word(k)); say(t('countAgain'), S.lang, true);
     }
   }));
-  say(q);
+  sayQ(ql);
 }
 
 // ======================================================================
@@ -988,8 +990,8 @@ function listen() {
       later(playIt, 3600); // hear it once more
     }
   }));
-  say(t('listen'));
-  later(playIt, 1400);
+  sayQ((l) => t('listen', l));
+  later(playIt, S.second ? 3400 : 1400); // after both questions
 }
 
 // ======================================================================
