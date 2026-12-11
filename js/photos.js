@@ -235,7 +235,7 @@ function photoScreen() {
         if (!here()) return;
         go(garage, v.id);
         Sound.play('win'); confetti();
-        say(t('photoDone')); say(cap(vName(v)), S.lang, true);
+        say(t('photoDone')); sayName(v, true);
       } catch (e) { console.warn(e); if (here()) choose(true); }
     };
   }

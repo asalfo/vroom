@@ -61,7 +61,7 @@ fun DetailScreen(id: String, garage: Boolean = false) {
     // the parts gently pulse twice when the vehicle appears, to show they can be touched
     val pulse = remember(id) { Animatable(1f) }
     LaunchedEffect(id) {
-        app.say(cap(app.vName(v)))
+        app.sayName(v)
         repeat(2) {
             pulse.animateTo(1.06f, tween(500))
             pulse.animateTo(1f, tween(500))
@@ -84,7 +84,7 @@ fun DetailScreen(id: String, garage: Boolean = false) {
                         fx = { if (pulse.value != 1f) PartFx(scale = pulse.value) else null },
                     ) { part ->
                         selected = part
-                        if (part != null) app.say(cap(app.pName(part)))
+                        if (part != null) app.sayPart(part)
                     }
                     selected?.let { PartBubble(it) }
                 }

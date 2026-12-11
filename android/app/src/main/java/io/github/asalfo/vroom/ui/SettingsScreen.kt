@@ -32,6 +32,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import io.github.asalfo.vroom.LANGS
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextAlign
 import io.github.asalfo.vroom.LocalApp
 import io.github.asalfo.vroom.PlayTime
 import io.github.asalfo.vroom.Screen
@@ -93,6 +96,24 @@ fun SettingsScreen() {
                 Switch(
                     checked = app.realistic,
                     onCheckedChange = app::updateRealistic,
+                    colors = SwitchDefaults.colors(checkedTrackColor = Green),
+                )
+            }
+
+            // the names also in a second language
+            Row(
+                Modifier.widthIn(max = 520.dp).fillMaxWidth()
+                    .background(Color.White, RoundedCornerShape(26.dp))
+                    .clickable { app.updateSecond(!app.second); if (app.second) app.sayName(app.data.vehicle("car")) }.padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                val flag = { id: String -> LANGS.first { it.id == id }.flag }
+                Text("${flag(app.lang)} ➜ ${flag(app.secondLang())}", style = big(30), modifier = Modifier.width(110.dp), textAlign = TextAlign.Center)
+                Text("🗣️ ${app.t("second")}", style = big(22), modifier = Modifier.weight(1f))
+                Switch(
+                    checked = app.second,
+                    onCheckedChange = { app.updateSecond(it); if (it) app.sayName(app.data.vehicle("car")) },
                     colors = SwitchDefaults.colors(checkedTrackColor = Green),
                 )
             }

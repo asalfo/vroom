@@ -242,7 +242,7 @@ private fun PuzzleWin(v: Vehicle, onReplay: () -> Unit) {
     LaunchedEffect(v.id) {
         delay(250)
         app.sounds.play("win"); app.celebrate(); app.addStar()
-        app.say(app.bravo()); app.say(cap(app.vName(v)), queue = true)
+        app.say(app.bravo()); app.sayName(v, queue = true)
         pop.animateTo(1f, tween(400))
         delay(1350)
         app.sounds.play(v.sound)

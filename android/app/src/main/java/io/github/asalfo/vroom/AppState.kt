@@ -92,6 +92,27 @@ class AppState(context: Context) {
     var childName by mutableStateOf(prefs.getString("name", "") ?: "")
         private set
 
+    /** Settings: names are also said in [secondLang]. */
+    var second by mutableStateOf(prefs.getBoolean("second", true))
+        private set
+
+    fun updateSecond(on: Boolean) {
+        second = on
+        prefs.edit { putBoolean("second", on) }
+    }
+
+    /** Spanish → French, French and English → Spanish. */
+    fun secondLang(l: String = lang) = if (l == "es") "fr" else "es"
+
+    /** A name, then the same name in the second language (unless it is the same word, like a photo's own name). */
+    private fun sayBoth(name: (String) -> String, queue: Boolean) {
+        say(cap(name(lang)), queue = queue)
+        val l = secondLang()
+        if (second && name(l) != name(lang)) say(cap(name(l)), l, queue = true)
+    }
+    fun sayName(v: Vehicle, queue: Boolean = false) = sayBoth({ vName(v, it) }, queue)
+    fun sayPart(part: String, queue: Boolean = false) = sayBoth({ pName(part, it) }, queue)
+
     /** Settings: vehicles drawn with volume and shine. */
     var realistic by mutableStateOf(prefs.getBoolean("realistic", false).also { VehicleArt.realistic = it })
         private set

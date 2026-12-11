@@ -78,7 +78,7 @@ private fun PairsRound(n: Int, onReplay: () -> Unit) {
         if (i in open || i in matched) return
         if (open.size == 2) { turnBack?.cancel(); open.clear() } // no need to wait for the wrong pair to turn back
         open += i
-        app.sounds.play("pop"); app.say(cap(app.vName(cards[i])))
+        app.sounds.play("pop"); app.sayName(cards[i])
         if (open.size < 2) return
         if (cards[open[0]] != cards[open[1]]) {
             turnBack = scope.launch { delay(1800); open.clear() }

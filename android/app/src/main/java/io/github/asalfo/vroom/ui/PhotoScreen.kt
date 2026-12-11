@@ -137,7 +137,7 @@ fun PhotoScreen() {
                     app.garageShow = v.id
                     app.go(Screen.Garage)
                     app.sounds.play("win"); app.celebrate()
-                    app.say(app.t("photoDone")); app.say(cap(app.vName(v)), queue = true)
+                    app.say(app.t("photoDone")); app.sayName(v, queue = true)
                 }
             }
         }

@@ -274,7 +274,7 @@ fun WorkshopScreen() {
             Stage.SPARES -> say("pickSpare")
             Stage.PICKED -> {
                 app.sounds.play("pop")
-                say("thatsIt"); app.say(cap(partName()), queue = true)
+                say("thatsIt"); app.sayPart(job.part!!, queue = true)
                 delay(2200); stage = Stage.REMOVE
             }
             Stage.REMOVE -> say("removeOld")
@@ -530,7 +530,7 @@ fun WorkshopScreen() {
                     Stage.REMOVE, Stage.REMOVED -> Box(Modifier.alpha(0.45f)) { SpareCard(job.v.art, part, chosen = false, bounce = false) {} }
                     Stage.MOUNT -> DragButton(
                         dimmed = carry == Carry.Spare, bounce = hint,
-                        onTap = { touches++; app.say(cap(partName())) },
+                        onTap = { touches++; app.sayPart(job.part!!) },
                         onStart = { carry = Carry.Spare; touches++ },
                         onMove = { carryAt = it },
                         onDrop = { carry = null; mount(it) },

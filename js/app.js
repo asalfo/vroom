@@ -13,6 +13,7 @@ const S = {
   level: localStorage.getItem('vroom.level') || 'easy',
   name: localStorage.getItem('vroom.name') || '',
   realistic: localStorage.getItem('vroom.realistic') === '1',
+  second: localStorage.getItem('vroom.second') !== '0',
   cat: 'all',
   paint: {}, // coloured vehicles: id → { c: { shape number: colour }, done: in the garage }
 };
@@ -23,6 +24,7 @@ const save = () => {
   localStorage.setItem('vroom.level', S.level);
   localStorage.setItem('vroom.name', S.name);
   localStorage.setItem('vroom.realistic', S.realistic ? '1' : '0');
+  localStorage.setItem('vroom.second', S.second ? '1' : '0');
 };
 
 const t = (k, lang = S.lang) => TXT[k][lang];
@@ -104,6 +106,16 @@ function sayNext(me) {
   me.guard = setTimeout(done, 12000);
   Voices.decoded(clip).then((a) => { if (!over && talk === me) me.stopClip = Sound.clip(a, done); }).catch(speak);
 }
+
+// a name, then the same name in the second language (unless it is the same word, like a photo's own name)
+const SECOND = { es: 'fr', fr: 'es', en: 'es' };
+function sayBoth(name, queue = false) {
+  say(cap(name(S.lang)), S.lang, queue);
+  const l = SECOND[S.lang];
+  if (S.second && name(l) !== name(S.lang)) say(cap(name(l)), l, true);
+}
+const sayName = (v, queue) => sayBoth((l) => vName(v, l), queue);
+const sayPart = (p, queue) => sayBoth((l) => pName(p, l), queue);
 
 // ---------- play time ----------
 const isNight = (h = new Date().getHours()) => h >= 20 || h < 7;
@@ -421,13 +433,13 @@ function detail(id, from = explore) {
       `<button class="pname ${l.id === S.lang ? 'on' : ''}" data-lang="${l.id}"><span>${l.flag}</span>${cap(pName(p, l.id))}</button>`).join('');
     bubble.classList.remove('hidden');
     bubble.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); say(cap(pName(p, b.dataset.lang)), b.dataset.lang); }));
-    say(cap(pName(p)));
+    sayPart(p);
   }));
   app.querySelector('.big').onclick = () => {
     bubble.classList.add('hidden');
     app.querySelectorAll('.big .part').forEach((x) => x.classList.remove('hl'));
   };
-  say(cap(vName(v)));
+  sayName(v);
 }
 
 // ======================================================================
@@ -549,7 +561,7 @@ function puzzle(id) {
 function puzzleWin(v) {
   setTimeout(() => {
     Sound.play('win'); confetti(); addStar();
-    say(bravo()); say(cap(vName(v)), S.lang, true);
+    say(bravo()); sayName(v, true);
     setTimeout(() => Sound.play(v.sound), 1600);
     const list = VEHICLES;
     const next = list[(list.indexOf(v) + 1) % list.length];
@@ -584,7 +596,7 @@ function quiz() {
     if (c.dataset.id === target.id) {
       done = true;
       c.classList.add('right'); Sound.play('win'); confetti(25); addStar();
-      say(bravo()); say(cap(vName(target)), S.lang, true);
+      say(bravo()); sayName(target, true);
       setTimeout(() => c.isConnected && quiz(), 2600);
     } else {
       c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
@@ -618,7 +630,7 @@ function partsQuiz() {
       done = true;
       app.querySelectorAll(`.big .part[data-part="${p}"]`).forEach((x) => x.classList.add('right'));
       Sound.play('win'); confetti(25); addStar();
-      say(bravo()); say(cap(pName(p)), S.lang, true);
+      say(bravo()); sayPart(p, true);
       setTimeout(() => app.className.includes('parts') && partsQuiz(), 2600);
     } else {
       g.classList.remove('nope'); void g.getBoundingClientRect(); g.classList.add('nope');
@@ -644,6 +656,11 @@ function settings() {
       <span class="real-pic"></span>
       <span class="real-txt">✨ ${t('realistic')}</span>
       <input type="checkbox" class="switch" data-real>
+    </label>
+    <label class="panel real-row">
+      <span class="second-pic"></span>
+      <span class="real-txt">🗣️ ${t('second')}</span>
+      <input type="checkbox" class="switch" data-second>
     </label>
     <div class="panel">
       <span class="ptitle">⏰ ${t('playTime')}</span>
@@ -675,6 +692,10 @@ function settings() {
   real.checked = S.realistic;
   drawPic();
   real.onchange = () => { S.realistic = real.checked; save(); drawPic(); Sound.play('pop'); };
+  const second = app.querySelector('[data-second]'), pair = app.querySelector('.second-pic');
+  second.checked = S.second;
+  pair.textContent = `${LANGS.find((l) => l.id === S.lang).flag} ➜ ${LANGS.find((l) => l.id === SECOND[S.lang]).flag}`;
+  second.onchange = () => { S.second = second.checked; save(); Sound.play('pop'); sayName(byId('car')); };
   app.querySelector('[data-ok]').onclick = done;
   bindBack(() => go(home));
 }
@@ -905,7 +926,7 @@ function pairs(quiet) {
     c.classList.add('up');
     open.push(c);
     const v = byId(c.dataset.id);
-    Sound.play('pop'); say(cap(vName(v)));
+    Sound.play('pop'); sayName(v);
     if (open.length < 2) return;
     if (open[0].dataset.id !== open[1].dataset.id) { timer = setTimeout(hide, 1800); return; }
     open.forEach((x) => x.classList.add('match'));
@@ -956,7 +977,7 @@ function listen() {
     if (c.dataset.id === target.id) {
       done = true;
       c.classList.add('right'); Sound.play('win'); confetti(25); addStar();
-      say(bravo()); say(cap(vName(target)), S.lang, true);
+      say(bravo()); sayName(target, true);
       later(() => { playIt(); later(listen, 2800); }, 2000);
     } else {
       c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
@@ -1663,7 +1684,7 @@ function workshop() {
       if (p === job.part) {
         Sound.play('pop');
         btn.classList.add('right');
-        say(t('thatsIt')); say(cap(partName()), S.lang, true);
+        say(t('thatsIt')); sayPart(job.part, true);
         job.stage = 'picked';
         later(removePanel, 2200);
       } else {
@@ -1740,7 +1761,7 @@ function workshop() {
     armHint();
     draggable(btn, {
       icon: () => partPicture(job.part, true),
-      onTap: () => { armHint(); say(cap(partName())); },
+      onTap: () => { armHint(); sayPart(job.part); },
       onStart: armHint,
       onDrop: (x, y) => {
         armHint();

@@ -158,6 +158,8 @@ const TXT = {
   bravoName: { es: '¡Muy bien, {name}!', fr: 'Bravo {name} !', en: 'Great job, {name}!' },
   settings: { es: 'Ajustes', fr: 'Réglages', en: 'Settings' },
   playerName: { es: 'Nombre del niño', fr: "Prénom de l'enfant", en: "Child's name" },
+  // names also said in a second language: Spanish → French, French and English → Spanish
+  second: { es: 'Decir los nombres también en otro idioma', fr: 'Dire les noms aussi dans une autre langue', en: 'Also say the names in another language' },
   realistic: { es: 'Vehículos realistas', fr: 'Véhicules réalistes', en: 'Realistic vehicles' },
   // play time: when it is over, the vehicles rest for a while (by day) or go to sleep (by night)
   restSoon: { es: 'Los vehículos están un poco cansados. ¡Dentro de un minuto van a descansar!', fr: 'Les véhicules sont un peu fatigués. Dans une minute, ils vont se reposer !', en: 'The vehicles are a bit tired. In one minute they are going to rest!' },
