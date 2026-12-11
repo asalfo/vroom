@@ -116,6 +116,7 @@ function sayBoth(name, queue = false) {
 }
 const sayName = (v, queue) => sayBoth((l) => vName(v, l), queue);
 const sayPart = (p, queue) => sayBoth((l) => pName(p, l), queue);
+const sayBravo = (queue) => sayBoth((l) => named('bravo', l), queue);
 
 // ---------- play time ----------
 const isNight = (h = new Date().getHours()) => h >= 20 || h < 7;
@@ -561,7 +562,7 @@ function puzzle(id) {
 function puzzleWin(v) {
   setTimeout(() => {
     Sound.play('win'); confetti(); addStar();
-    say(bravo()); sayName(v, true);
+    sayBravo(); sayName(v, true);
     setTimeout(() => Sound.play(v.sound), 1600);
     const list = VEHICLES;
     const next = list[(list.indexOf(v) + 1) % list.length];
@@ -596,7 +597,7 @@ function quiz() {
     if (c.dataset.id === target.id) {
       done = true;
       c.classList.add('right'); Sound.play('win'); confetti(25); addStar();
-      say(bravo()); sayName(target, true);
+      sayBravo(); sayName(target, true);
       setTimeout(() => c.isConnected && quiz(), 2600);
     } else {
       c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
@@ -630,7 +631,7 @@ function partsQuiz() {
       done = true;
       app.querySelectorAll(`.big .part[data-part="${p}"]`).forEach((x) => x.classList.add('right'));
       Sound.play('win'); confetti(25); addStar();
-      say(bravo()); sayPart(p, true);
+      sayBravo(); sayPart(p, true);
       setTimeout(() => app.className.includes('parts') && partsQuiz(), 2600);
     } else {
       g.classList.remove('nope'); void g.getBoundingClientRect(); g.classList.add('nope');
@@ -783,7 +784,8 @@ function paint(id) {
   choose(brush);
   app.querySelectorAll('.paintpot').forEach((b) => (b.onclick = () => {
     choose(b.dataset.hex);
-    say(cap(PAINTS.find((p) => p.hex === brush).name[S.lang]));
+    const p = PAINTS.find((p) => p.hex === brush);
+    sayBoth((l) => p.name[l]);
   }));
 
   let before = null, finger = null; // colours when the finger went down; where it is
@@ -891,7 +893,7 @@ function count() {
       countTop = Math.min(10, countTop + 1);
       b.classList.remove('next'); b.classList.add('yes');
       Sound.play('win'); confetti(25); addStar();
-      say(word(k)); say(bravo(), S.lang, true);
+      say(word(k)); sayBravo(true);
       setTimeout(() => b.isConnected && count(), 2800);
     } else {
       b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
@@ -931,11 +933,11 @@ function pairs(quiet) {
     if (open[0].dataset.id !== open[1].dataset.id) { timer = setTimeout(hide, 1800); return; }
     open.forEach((x) => x.classList.add('match'));
     open = [];
-    if (++found < n) { say(bravo(), S.lang, true); return; }
+    if (++found < n) { sayBravo(true); return; }
     addStar();
     setTimeout(() => {
       if (!deck.isConnected) return;
-      Sound.play('win'); confetti(); say(bravo());
+      Sound.play('win'); confetti(); sayBravo();
       const o = document.createElement('div');
       o.className = 'overlay';
       o.innerHTML = `<div class="win"><div class="won">${chosen.map((x) => svgOf(x)).join('')}</div><b>${bravo()}</b><div class="row"><button class="btn act" data-a="again">🔁</button><button class="btn act" data-a="home">🏠</button></div></div>`;
@@ -977,7 +979,7 @@ function listen() {
     if (c.dataset.id === target.id) {
       done = true;
       c.classList.add('right'); Sound.play('win'); confetti(25); addStar();
-      say(bravo()); sayName(target, true);
+      sayBravo(); sayName(target, true);
       later(() => { playIt(); later(listen, 2800); }, 2000);
     } else {
       c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
@@ -1086,7 +1088,7 @@ function job() {
     g.innerHTML = load.innerHTML; load.innerHTML = '';
     $('.stored').append(g);
     Sound.play('pop'); addStar();
-    say(bravo());
+    sayBravo();
     const from = [x, h], t0 = performance.now();
     while (site.isConnected) { // back to the start by itself
       const f = Math.min(1, (performance.now() - t0) / 1800);
@@ -1282,7 +1284,7 @@ function work(id) {
     phase = 'pour'; p = 0;
     if (!(await glide(id === 'combine' ? 300 : 1300, (f) => (p = f)))) return;
     count++;
-    Sound.play('pop'); addStar(); say(bravo());
+    Sound.play('pop'); addStar(); sayBravo();
     phase = 'back'; p = 0;
     const [x0, h0] = [x, h];
     if (count < TIMES) {
@@ -1526,7 +1528,7 @@ function workshop() {
     }
     if (j !== job || !alive()) return;
     j.fixed.push(p);
-    if (pending().length) { say(bravo()); armHint(); } else finish();
+    if (pending().length) { sayBravo(); armHint(); } else finish();
   }
 
   // everything fixed: celebrate and wave goodbye
@@ -1536,7 +1538,7 @@ function workshop() {
     const v = job.v;
     later(() => {
       Sound.play('win'); confetti(); addStar();
-      say(bravo()); say(t('fixed').replace('{N}', cap(vName(v))).replace('{n}', vName(v)), S.lang, true);
+      sayBravo(); say(t('fixed').replace('{N}', cap(vName(v))).replace('{n}', vName(v)), S.lang, true);
       later(() => {
         Sound.play(v.sound);
         carBox.style.transition = 'transform 1.5s ease-in-out';

@@ -80,7 +80,7 @@ fun QuizScreen() {
         if (v == target) {
             solved = true
             app.sounds.play("win"); app.celebrate(25); app.addStar()
-            app.say(app.bravo()); app.sayName(target, queue = true)
+            app.sayBravo(); app.sayName(target, queue = true)
         } else {
             app.sounds.play("oops")
             app.say(app.vText("thatIs", v)); app.say(app.t("again"), queue = true)
@@ -168,7 +168,7 @@ fun ListenScreen() {
         if (v == target) {
             solved = true
             app.sounds.play("win"); app.celebrate(25); app.addStar()
-            app.say(app.bravo()); app.sayName(target, queue = true)
+            app.sayBravo(); app.sayName(target, queue = true)
             scope.launch { bump.animateTo(1f, keyframes { durationMillis = 600; 1.12f at 300 }) }
             playIt(after = 2000) { delay(800); round++ }
         } else {
@@ -235,7 +235,7 @@ fun PartsScreen() {
                 if (p == part) {
                     solved = true
                     app.sounds.play("win"); app.celebrate(25); app.addStar()
-                    app.say(app.bravo()); app.sayPart(p, queue = true)
+                    app.sayBravo(); app.sayPart(p, queue = true)
                 } else {
                     wrong = p
                     app.sounds.play("oops")

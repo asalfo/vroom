@@ -158,7 +158,7 @@ private class WorkGame(val app: AppState, val scope: CoroutineScope, val def: Jo
         scope.launch {
             Animatable(0f).animateTo(1f, tween(if (def.id == "combine") 300 else 1300, easing = LinearEasing)) { p = value }
             count++
-            app.sounds.play("pop"); app.addStar(); app.say(app.bravo())
+            app.sounds.play("pop"); app.addStar(); app.sayBravo()
             p = 0f
             if (count < TIMES) {
                 phase = Phase.BACK

@@ -95,7 +95,7 @@ fun CountScreen() {
             solved = true
             app.countTop = minOf(10, app.countTop + 1)
             app.sounds.play("win"); app.celebrate(25); app.addStar()
-            app.say(word(k)); app.say(app.bravo(), queue = true)
+            app.say(word(k)); app.sayBravo(queue = true)
         } else {
             app.sounds.play("oops")
             counted.clear()

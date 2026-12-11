@@ -253,7 +253,7 @@ fun WorkshopScreen() {
         if (!complete) return@LaunchedEffect
         delay(500)
         app.sounds.play("win"); app.celebrate(); app.addStar()
-        app.say(app.bravo())
+        app.sayBravo()
         app.say(app.t("fixed").replace("{N}", cap(app.vName(job.v))).replace("{n}", app.vName(job.v)), queue = true)
         delay(2600)
         app.sounds.play(job.v.sound)
@@ -306,7 +306,7 @@ fun WorkshopScreen() {
             }
             if (j !== job) return@launch
             j.fixed.add(p)
-            if (j.pending.isNotEmpty()) app.say(app.bravo()) // the last fix gets the big goodbye instead
+            if (j.pending.isNotEmpty()) app.sayBravo() // the last fix gets the big goodbye instead
         }
     }
 

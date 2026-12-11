@@ -123,7 +123,7 @@ fun PaintScreen(id: String) {
     val pots: @Composable (Int) -> Unit = { perRow ->
         for (row in app.data.paints.chunked(perRow)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (p in row) Pot(p, p.hex == brush) { brush = p.hex; app.say(cap(app.tr(p.name))) }
+                for (p in row) Pot(p, p.hex == brush) { brush = p.hex; app.sayColour(p.name) }
             }
         }
     }

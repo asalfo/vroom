@@ -166,7 +166,7 @@ private class JobGame(val app: AppState, val scope: CoroutineScope) {
         auto = true
         carrying = false
         stored += box
-        app.sounds.play("pop"); app.addStar(); app.say(app.bravo())
+        app.sounds.play("pop"); app.addStar(); app.sayBravo()
         val fromX = x
         val fromH = h
         scope.launch {

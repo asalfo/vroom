@@ -94,14 +94,15 @@ class Speaker(context: Context, private val clipFor: (text: String, lang: String
         if (!ready) return false
         val locale = LOCALES[p.lang] ?: return false
         // best installed (offline) voice for that language, if the engine lists them
-        val voice = runCatching {
+        // looked up once per language: listing the voices is slow, and made a pause between the two languages
+        val voice = voices.getOrPut(p.lang) { runCatching {
             tts.voices?.filter {
                 it.locale.language == locale.language && !it.isNetworkConnectionRequired &&
                     TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features
             }?.sortedWith(compareByDescending<android.speech.tts.Voice> { it.locale.country == locale.country }.thenByDescending { it.quality })
                 ?.firstOrNull()
-        }.getOrNull()
-        if (voice != null) tts.voice = voice else tts.language = locale
+        }.getOrNull() }
+        if (voice != null) { if (tts.voice != voice) tts.voice = voice } else tts.language = locale
         return tts.speak(p.text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS
     }
 
@@ -135,7 +136,10 @@ class Speaker(context: Context, private val clipFor: (text: String, lang: String
     /** Opens the phone's screen for downloading text-to-speech voices. */
     fun installVoicesIntent() = Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+    private val voices = mutableMapOf<String, android.speech.tts.Voice?>()
+
     fun recheck() {
+        voices.clear()
         if (ready) missing.value = LOCALES.filter { (_, loc) -> tts.isLanguageAvailable(loc) < TextToSpeech.LANG_AVAILABLE }.keys
     }
 

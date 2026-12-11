@@ -86,12 +86,12 @@ private fun PairsRound(n: Int, onReplay: () -> Unit) {
         }
         matched += open.toList()
         open.clear()
-        if (matched.size < cards.size) { app.say(app.bravo(), queue = true); return }
+        if (matched.size < cards.size) { app.sayBravo(queue = true); return }
         app.addStar()
         scope.launch {
             delay(1200)
             won = true
-            app.sounds.play("win"); app.celebrate(); app.say(app.bravo())
+            app.sounds.play("win"); app.celebrate(); app.sayBravo()
         }
     }
 

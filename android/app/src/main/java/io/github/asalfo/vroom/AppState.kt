@@ -112,6 +112,8 @@ class AppState(context: Context) {
     }
     fun sayName(v: Vehicle, queue: Boolean = false) = sayBoth({ vName(v, it) }, queue)
     fun sayPart(part: String, queue: Boolean = false) = sayBoth({ pName(part, it) }, queue)
+    fun sayBravo(queue: Boolean = false) = sayBoth({ bravo(it) }, queue)
+    fun sayColour(name: Map<String, String>) = sayBoth({ name[it] ?: name.getValue("en") }, false)
 
     /** Settings: vehicles drawn with volume and shine. */
     var realistic by mutableStateOf(prefs.getBoolean("realistic", false).also { VehicleArt.realistic = it })
