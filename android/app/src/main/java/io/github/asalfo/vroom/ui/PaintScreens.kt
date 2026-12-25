@@ -74,7 +74,7 @@ fun PaintScreen(id: String) {
     }
 
     fun touch(p: Offset) {
-        val i = v.art.shapeAt(p.x, p.y) { v.paintRule[it] >= 0 } ?: return
+        val i = v.simpleArt.shapeAt(p.x, p.y) { v.paintRule[it] >= 0 } ?: return
         val shape = v.paintRule[i]
         if ((colors[shape] ?: Vehicle.WHITE) == brush) return
         app.sounds.play("pop")

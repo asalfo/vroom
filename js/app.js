@@ -228,7 +228,9 @@ function askMinutes(onOk) {
 }
 
 // ---------- small UI helpers ----------
-const svgOf = (v, cls = '', viewBox = '0 0 400 300') => S.realistic
+const svgOf = (v, cls = '', viewBox = '0 0 400 300') => v.fine
+  ? `<svg class="veh fine ${cls}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet" stroke-linejoin="round" stroke-linecap="round">${fineSvg(v)}</svg>`
+  : S.realistic
   ? `<svg class="veh real ${cls}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${realSvg(v)}</svg>`
   : `<svg class="veh ${cls}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${v.svg}</svg>`;
 
@@ -267,6 +269,21 @@ function grad(kind, hex) {
   return id;
 }
 const isGlass = ([r, g, b]) => b > 153 && b > r + 30 && lum([r, g, b]) > 0.35;
+// the detailed drawings (js/fine.js): their own gradients, whatever the setting says
+const fineCache = {};
+let fineGrads = 0;
+const fineSvg = (v) => (fineCache[v.id] ||= v.fine.replace(/"g\(([^)]*)\)"/g, (_, g) => {
+  const [kind, ...list] = g.split(';');
+  if (!fineCache[g]) {
+    const [type, xy] = kind.split(':'), n = xy.split(','), id = `fine-${fineGrads++}`;
+    const st = stops(list.map((s) => s.split(' ')));
+    FX.insertAdjacentHTML('beforeend', type === 'l'
+      ? `<linearGradient id="${id}" x1="${n[0]}" y1="${n[1]}" x2="${n[2]}" y2="${n[3]}">${st}</linearGradient>`
+      : `<radialGradient id="${id}" cx="${n[0]}" cy="${n[1]}" r="${n[2]}">${st}</radialGradient>`);
+    fineCache[g] = `"url(#${id})"`;
+  }
+  return fineCache[g];
+}));
 const realCache = {};
 // only the vehicle's own parts get volume; scenery (sky, snow, rails) stays flat
 function realSvg(v) {
@@ -740,7 +757,7 @@ function paintedSvg(v, colors) {
 // the coloured version of a vehicle
 const painted = (id) => paintCache[id] ||= (() => {
   const v = VEHICLES.find((x) => x.id === id);
-  return { ...v, id: 'paint:' + id, paintOf: id, svg: paintedSvg(v, S.paint[id]?.c || {}) };
+  return { ...v, fine: null, id: 'paint:' + id, paintOf: id, svg: paintedSvg(v, S.paint[id]?.c || {}) };
 })();
 function savePaint(id, c, done) {
   if (Object.keys(c).length) S.paint[id] = { c, done }; else delete S.paint[id];

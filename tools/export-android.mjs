@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(
-  readFileSync('js/data.js', 'utf8') + ';this.out = { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS, NUMBERS, LOOKALIKES, JOBS };',
+  readFileSync('js/fine.js', 'utf8') + readFileSync('js/data.js', 'utf8') + ';this.out = { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS, NUMBERS, LOOKALIKES, JOBS };',
   ctx,
 );
 const { VEHICLES, PARTS, CATEGORIES, TXT, SOUND_FAMILIES, PAINTS, NUMBERS, LOOKALIKES, JOBS } = ctx.out;
@@ -27,7 +27,7 @@ const colour = (c) => {
   if (c === undefined) return undefined;
   if (c === 'none') return 'none';
   if (/^rgba\(.*,\s*0(\.0\d*)?\)$/.test(c) || c === 'transparent') return 'hit';
-  if (/^#[0-9a-f]{6}$/i.test(c)) return c.toLowerCase();
+  if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(c)) return c.toLowerCase();
   if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + [...c.slice(1)].map((x) => x + x).join('').toLowerCase();
   throw new Error(`unsupported colour: ${c}`);
 };
@@ -60,8 +60,10 @@ function parseSvg(svg, id) {
     if (close) continue;
     const a = attrs(rawAttrs);
     const own = rotate(a.transform);
+    const g = a.fill?.match(/^g\((.*)\)$/)?.[1]; // a gradient (js/fine.js)
     const base = {
-      fill: colour(a.fill) ?? '#000000',
+      ...(g && { g }),
+      fill: g ? '#808080' : colour(a.fill) ?? '#000000',
       stroke: colour(a.stroke) ?? DEFAULT_STROKE,
       sw: num(a['stroke-width'], DEFAULT_WIDTH),
       part: top.part,
@@ -92,6 +94,7 @@ const out = {
   vehicles: VEHICLES.map((v) => ({
     id: v.id, cat: v.cat, mine: !!v.mine, sound: v.sound, name: v.name, use: v.use, parts: v.parts, wheels: v.wheels,
     shapes: parseSvg(v.svg, v.id),
+    ...(v.fine && { fine: parseSvg(v.fine, v.id) }),
   })),
 };
 
@@ -104,6 +107,7 @@ for (const id of LOOKALIKES.flat()) if (!VEHICLES.some((v) => v.id === id)) thro
 for (const v of out.vehicles) {
   for (const p of v.parts) if (!PARTS[p]) throw new Error(`${v.id}: part "${p}" missing in PARTS`);
   if (!SOUND_FAMILIES[v.sound]) throw new Error(`${v.id}: sound "${v.sound}" missing in SOUND_FAMILIES`);
+  if (v.fine) for (const p of v.parts) if (!v.fine.some((s) => s.part === p)) throw new Error(`${v.id}: part "${p}" missing in its detailed drawing`);
   if (!v.shapes.length) throw new Error(`${v.id}: no shapes`);
 }
 

@@ -47,6 +47,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
@@ -158,7 +159,7 @@ fun VehiclePicture(
     modifier: Modifier = Modifier,
     glow: Set<String> = emptySet(),
     glowColor: Color = Color(0xFFFFD400),
-    fx: (String) -> PartFx? = { null },
+    fx: ((String) -> PartFx?)? = null,
     onPart: ((String?) -> Unit)? = null,
 ) {
     val tap = if (onPart == null) Modifier else Modifier.pointerInput(v.id) {
@@ -167,7 +168,9 @@ fun VehiclePicture(
             onPart(v.art.partAt(q.x, q.y))
         }
     }
-    Canvas(modifier.then(tap)) { drawVehicle(v.art, glow, glowColor, fx) }
+    // a still picture is drawn once and kept, so that lists scroll smoothly
+    val still = if (fx == null && onPart == null && glow.isEmpty()) Modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen) else Modifier
+    Canvas(modifier.then(tap).then(still)) { drawVehicle(v.art, glow, glowColor, fx ?: { null }) }
 }
 
 /** Category chips (All, Work, Rescue, City, Travel). */

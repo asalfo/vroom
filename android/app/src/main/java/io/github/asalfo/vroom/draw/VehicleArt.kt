@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asAndroidPath
@@ -62,7 +64,11 @@ data class PartFx(
  * A vehicle ready to draw: every shape turned once into a Path, plus what's needed to find
  * which part a finger touched. Built lazily per vehicle and kept for the whole run.
  */
-class VehicleArt(shapes: List<Shape>, photo: File? = null) {
+class VehicleArt(
+    shapes: List<Shape>, photo: File? = null,
+    /** A very detailed drawing, with its own gradients: drawn as it is, whatever the setting says. */
+    private val fine: Boolean = false,
+) {
 
     /** A vehicle made from a photo is just this picture, with no parts. */
     private val picture: ImageBitmap? by lazy { photo?.let { BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }
@@ -77,7 +83,9 @@ class VehicleArt(shapes: List<Shape>, photo: File? = null) {
         val text: Shape?,           // text shapes are drawn with the platform canvas
         val rot: List<FloatArray>,
         val round: Boolean,         // circle or ellipse (wheels, lights)
+        gradient: String?,
     ) {
+        val gradient: Brush? = gradient?.let { Gradient(it, path) }
         val box: Rect by lazy { path.getBounds() }
         /** Realistic mode: shaded fill, and the glossy reflection drawn on top (cached). */
         var shade: Brush? = null
@@ -119,6 +127,7 @@ class VehicleArt(shapes: List<Shape>, photo: File? = null) {
             text = if (s.kind == "t") s else null,
             rot = s.rot,
             round = s.kind == "c" || s.kind == "e",
+            gradient = s.gradient,
         )
     }
 
@@ -183,7 +192,7 @@ class VehicleArt(shapes: List<Shape>, photo: File? = null) {
             if (item.stroke != null || !item.tappableFill) {
                 // thin lines are hard to hit with a small finger: make them at least 14 units wide
                 val p = Paint().apply {
-                    style = Paint.Style.STROKE; strokeWidth = maxOf(item.sw, 14f)
+                    style = Paint.Style.STROKE; strokeWidth = if (fine) item.sw else maxOf(item.sw, 14f)
                     strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
                 }
                 val outline = android.graphics.Path()
@@ -224,7 +233,7 @@ class VehicleArt(shapes: List<Shape>, photo: File? = null) {
         flat: Boolean = false,
     ) = with(scope) {
         val real = realistic && !flat
-        if (real && picture == null) drawShadow()
+        if (real && picture == null && !fine) drawShadow()
         picture?.let { drawImage(it, dstSize = IntSize(VIEW_W.toInt(), VIEW_H.toInt()), filterQuality = FilterQuality.Medium) }
         if (glow.isNotEmpty()) {
             for (item in items) {
@@ -251,8 +260,9 @@ class VehicleArt(shapes: List<Shape>, photo: File? = null) {
         }
         if (item.text != null) { drawText(item.text); return }
         val filter = if (grey) BROKEN else null
+        if (item.gradient != null) { drawPath(item.path, item.gradient, colorFilter = filter); return }
         // scenery (sky, snow, ground) is not part of the vehicle: it stays flat
-        if (real && !(item.part == null && item.box.width > bounds.width * 0.8f)) { drawReal(item, filter); return }
+        if (real && !fine && !(item.part == null && item.box.width > bounds.width * 0.8f)) { drawReal(item, filter); return }
         item.fill?.let { drawPath(item.path, it, colorFilter = filter) }
         item.stroke?.let { if (item.sw > 0) drawPath(item.path, it, style = Stroke(item.sw, join = StrokeJoin.Round, cap = StrokeCap.Round), colorFilter = filter) }
     }
@@ -348,6 +358,7 @@ class VehicleArt(shapes: List<Shape>, photo: File? = null) {
 
         private fun color(c: String?): Color? = when {
             c == null || c == "none" || c == "hit" -> null
+            c.length == 9 -> Color(android.graphics.Color.parseColor("#" + c.substring(7) + c.substring(1, 7))) // #rrggbbaa
             else -> Color(android.graphics.Color.parseColor(c))
         }
 
@@ -360,6 +371,36 @@ class VehicleArt(shapes: List<Shape>, photo: File? = null) {
         private val OUTLINE = Color(0xFF5D6B78)
         private val DASH = PathEffect.dashPathEffect(floatArrayOf(7f, 6f))
     }
+}
+
+/**
+ * A gradient written as in js/fine.js: "l:x1,y1,x2,y2;0 #rrggbb;1 #rrggbbaa" or "r:cx,cy,r;…",
+ * with positions from 0 to 1 inside the box of [path], like SVG does.
+ */
+private class Gradient(spec: String, path: Path) : ShaderBrush() {
+    private val shader by lazy {
+        val list = spec.split(';')
+        val n = list[0].substring(2).split(',').map { it.toFloat() }
+        val stops = list.drop(1).map { it.split(' ') }
+        val at = FloatArray(stops.size) { stops[it][0].toFloat() }
+        val colors = IntArray(stops.size) {
+            val c = stops[it][1]
+            android.graphics.Color.parseColor(if (c.length == 9) "#" + c.substring(7) + c.substring(1, 7) else c)
+        }
+        // the exact box: getBounds() also counts the control points of the curves
+        val points = path.asAndroidPath().approximate(0.25f)
+        val xs = points.indices.filter { it % 3 == 1 }.map { points[it] }
+        val ys = points.indices.filter { it % 3 == 2 }.map { points[it] }
+        val clamp = android.graphics.Shader.TileMode.CLAMP
+        (if (list[0][0] == 'l') android.graphics.LinearGradient(n[0], n[1], n[2], n[3], colors, at, clamp)
+        else android.graphics.RadialGradient(n[0], n[1], n[2], colors, at, clamp)).apply {
+            setLocalMatrix(android.graphics.Matrix().apply {
+                setScale(maxOf(xs.max() - xs.min(), 0.1f), maxOf(ys.max() - ys.min(), 0.1f))
+                postTranslate(xs.min(), ys.min())
+            })
+        }
+    }
+    override fun createShader(size: Size): Shader = shader
 }
 
 /** How the 400x300 picture fits (centred, keeping its shape) into a box of [size]. */

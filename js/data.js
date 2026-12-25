@@ -10,6 +10,7 @@
  *   use    { es, fr, en }   one short sentence: what the vehicle does
  *   svg    the drawing, in a 400 x 300 box. Wrap each tappable part in
  *          G('partKey', ...) — partKey must exist in PARTS (add it there if new).
+ *   fine   (optional) a very detailed drawing, from js/fine.js; then svg is only used for colouring.
  * The games (discover, puzzle, quiz, find-the-part) pick it up automatically.
  */
 
@@ -159,6 +160,7 @@ const NUMBERS = [
 // ---------- vehicles that look alike ----------
 // The pairs game never uses two of the same group at once.
 const LOOKALIKES = [
+  ['brown4x4', 'black4x4'],
   ['tractor', 'oldtractor', 'tractortrailer', 'redtractor', 'greentractor'], ['forklift', 'forkliftk5'], ['monstertruck', 'colormonster', 'whitemonster', 'redmonster'], ['firetruck', 'woodfiretruck', 'firebrigade'], ['mixer', 'mymixer'], ['garbage', 'recycling', 'mygarbage'],
   ['excavator', 'backhoe', 'wheelloader', 'mybackhoe', 'catexcavator', 'whiteexcavator'], ['car', 'taxi', 'police', 'sportscar'], ['moto', 'scooter', 'quad'], ['snowplow', 'towtruck'], ['tram', 'bus', 'metro'],
   ['plane', 'fireplane'], ['boat', 'lifeboat'], ['icecream', 'camper'],
@@ -992,6 +994,42 @@ const VEHICLES = [
       G('door', R(150, 158, 90, 58, T, 5) + R(212, 170, 16, 5, '#555', 2)) +
       G('headlight', E(364, 180, 9, 7, '#ffe066')) +
       G('wheel', W(100, 222, 33) + W(300, 222, 33)),
+  },
+  {
+    id: 'brown4x4', cat: 'city', mine: true, sound: 'engine', fine: FINE.brown4x4,
+    name: { es: 'el todoterreno marrón del abuelo', fr: 'le quatre-quatre marron de papi', en: 'brown off-road car' },
+    use: {
+      es: 'Este es el todoterreno marrón del abuelo. Es viejo y muy fuerte: tiene rayas blancas y sube por los caminos de piedras.',
+      fr: "C'est le quatre-quatre marron de papi. Il est vieux et très costaud : il a des rayures blanches et il grimpe sur les chemins de cailloux.",
+      en: "This is grandpa's brown off-road car. It is old and very strong: it has white stripes and climbs up stony tracks.",
+    },
+    svg:
+      G('body', P('M30 152 Q13 152 13 168 L13 196 Q13 212 30 212 Z', '#8c6764') +
+        P('M33 217 L30 128 Q31 106 48 105 L222 104 Q235 104 241 112 L271 158 L365 165 Q378 167 378 176 L380 217 Z', '#6f564b') +
+        P('M32 180 L377 178 L380 217 L33 217 Z', '#cbbfa8') + R(34, 190, 342, 9, '#ffffff', 2) + R(140, 218, 146, 12, '#a2917a', 4) +
+        R(20, 208, 46, 15, '#9c9c9a', 5) + R(352, 204, 40, 17, '#c9c8c5', 6)) +
+      G('window', P('M42 117 L103 116 L99 165 L37 166 L37 122 Z', GLASS) + P('M116 116 L195 116 L195 166 L112 166 Z', GLASS) + P('M203 116 L226 116 L262 165 L203 166 Z', GLASS)) +
+      G('door', P('M112 172 L197 172 L197 216 L150 216 Q142 188 112 184 Z', '#cbbfa8') + P('M201 172 L274 172 L274 200 L268 216 L201 216 Z', '#cbbfa8') + R(120, 178, 18, 6, '#ffffff', 2) + R(208, 178, 18, 6, '#ffffff', 2)) +
+      G('headlight', R(354, 180, 22, 18, '#ffe066', 4)) +
+      G('wheel', W(108, 227, 31) + W(322, 227, 31)),
+  },
+  {
+    id: 'black4x4', cat: 'city', mine: true, sound: 'engine', fine: FINE.black4x4,
+    name: { es: 'el todoterreno negro del abuelo', fr: 'le quatre-quatre noir de papi', en: 'black off-road car' },
+    use: {
+      es: 'Este es el todoterreno negro del abuelo. Brilla mucho y lleva la rueda de repuesto detrás, por si se pincha una.',
+      fr: "C'est le quatre-quatre noir de papi. Il brille beaucoup et porte la roue de secours derrière, au cas où un pneu crève.",
+      en: "This is grandpa's black off-road car. It is very shiny and carries a spare wheel on the back, in case a tyre goes flat.",
+    },
+    svg:
+      R(80, 92, 134, 10, '#555', 5) +
+      G('body', P('M36 143 Q15 143 15 160 L14 196 Q14 212 36 213 Z', '#c8ccd1') +
+        P('M36 222 L30 196 Q31 172 37 150 L46 116 Q49 107 60 105 Q120 99 176 100 Q214 101 232 110 Q256 124 287 154 Q334 158 360 170 Q386 182 390 212 L384 226 Z', '#3a3e44') +
+        P('M40 148 Q62 152 62 194 L33 194 Q34 168 40 148 Z', '#e53935') + R(152, 221, 134, 11, '#5a5e64', 4)) +
+      G('window', P('M72 112 Q116 108 170 109 L176 158 L94 161 L58 150 L60 121 Z', GLASS) + P('M184 110 Q212 110 228 117 L272 156 L190 158 Z', GLASS)) +
+      G('door', P('M188 166 L278 164 L274 218 L186 218 Z', '#3a3e44') + R(194, 170, 20, 6, '#c8ccd1', 3)) +
+      G('headlight', P('M348 171 Q372 176 382 196 L364 196 Z', '#ffe066')) +
+      G('wheel', W(110, 225, 33) + W(321, 225, 33)),
   },
   {
     id: 'racecar', cat: 'city', sound: 'moto',

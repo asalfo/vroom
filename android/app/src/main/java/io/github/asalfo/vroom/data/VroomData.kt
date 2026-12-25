@@ -24,6 +24,7 @@ class Shape(
     val part: String?,
     val rot: List<FloatArray>, // rotations [angle, cx, cy], outermost first
     val size: Float, val text: String?, val anchor: String?,
+    val gradient: String? = null, // fills it instead of the colour, only in the detailed drawings (see js/fine.js)
 ) {
     fun filled(color: String) = Shape(kind, x, y, w, h, rx, cx, cy, r, ry, d, color, stroke, sw, part, rot, size, text, anchor)
 }
@@ -38,8 +39,13 @@ class Vehicle(
     val wheels: List<FloatArray>,
     /** A vehicle made from a photo: its picture, and the id of the drawn vehicle it looks like. */
     val photo: File? = null, val like: String? = null,
+    /** A very detailed drawing, shown everywhere but in the colouring game. */
+    val fine: List<Shape>? = null,
 ) {
-    val art: VehicleArt by lazy { VehicleArt(shapes, photo) }
+    val art: VehicleArt by lazy { if (fine != null) VehicleArt(fine, fine = true) else simpleArt }
+
+    /** The drawing made of [shapes], the one that can be coloured. */
+    val simpleArt: VehicleArt by lazy { VehicleArt(shapes, photo) }
 
     /** What kind of vehicle it is: for one from a photo, the one it looks like. */
     val kind get() = like ?: id
@@ -52,7 +58,7 @@ class Vehicle(
         val rule = IntArray(shapes.size) { -1 }
         for ((i, s) in shapes.withIndex()) {
             if (s.kind == "t" || s.fill?.startsWith("#") != true) continue
-            val b = art.boxes[i]
+            val b = simpleArt.boxes[i]
             rule[i] = if (b.width * b.height >= 300f) i
             else (i - 1 downTo 0).firstOrNull { rule[it] == it && shapes[it].part == s.part && shapes[it].fill == s.fill } ?: -1
         }
@@ -121,6 +127,7 @@ class VroomData(
                     name = l10n(v.getJSONObject("name")), use = l10n(v.getJSONObject("use")),
                     parts = v.getJSONArray("parts").let { a -> List(a.length()) { a.getString(it) } },
                     shapes = v.getJSONArray("shapes").objects().map(::shape),
+                    fine = v.optJSONArray("fine")?.objects()?.map(::shape),
                     wheels = v.getJSONArray("wheels").let { a -> List(a.length()) { i -> a.getJSONArray(i).let { w -> FloatArray(3) { w.getDouble(it).toFloat() } } } },
                 )
             }
@@ -153,7 +160,7 @@ class VroomData(
             rot = o.optJSONArray("rot")?.let { a ->
                 List(a.length()) { i -> a.getJSONArray(i).let { r -> FloatArray(3) { r.getDouble(it).toFloat() } } }
             } ?: emptyList(),
-            size = o.f("size"), text = o.s("text"), anchor = o.s("anchor"),
+            size = o.f("size"), text = o.s("text"), anchor = o.s("anchor"), gradient = o.s("g"),
         )
     }
 }
