@@ -124,7 +124,7 @@ const SOUND_FAMILIES = {
   horn: 'horn', boat: 'horn',
   bell: 'bell', ring: 'bell',
   plane: 'wind', rocket: 'wind', burner: 'wind', whoosh: 'wind',
-  heli: 'heli', train: 'train', beep: 'beep', music: 'music', sonar: 'sonar',
+  heli: 'heli', train: 'train', beep: 'beep', music: 'music', sonar: 'sonar', breaker: 'breaker',
 };
 
 // ---------- colouring ----------
@@ -162,7 +162,7 @@ const NUMBERS = [
 const LOOKALIKES = [
   ['brown4x4', 'black4x4'],
   ['tractor', 'oldtractor', 'tractortrailer', 'redtractor', 'greentractor'], ['forklift', 'forkliftk5'], ['monstertruck', 'colormonster', 'whitemonster', 'redmonster'], ['firetruck', 'woodfiretruck', 'firebrigade'], ['mixer', 'mymixer'], ['garbage', 'recycling', 'mygarbage'],
-  ['excavator', 'backhoe', 'wheelloader', 'mybackhoe', 'catexcavator', 'whiteexcavator'], ['car', 'taxi', 'police', 'sportscar'], ['moto', 'scooter', 'quad'], ['snowplow', 'towtruck'], ['tram', 'bus', 'metro'],
+  ['excavator', 'backhoe', 'wheelloader', 'mybackhoe', 'catexcavator', 'whiteexcavator', 'fishbackhoe'], ['car', 'taxi', 'police', 'sportscar'], ['moto', 'scooter', 'quad'], ['snowplow', 'towtruck'], ['tram', 'bus', 'metro'],
   ['plane', 'fireplane'], ['boat', 'lifeboat'], ['icecream', 'camper'],
 ];
 
@@ -173,6 +173,7 @@ const JOBS = [
   { id: 'tractortrailer', x: 0, h: 1, steps: [['x', 60, 'hay1'], ['h', 0, 'hay2'], ['x', 340, 'hay3']] },
   { id: 'dumptruck', x: 350, h: 0, steps: [['x', 110, 'tip1'], ['h', 1, 'tip2']] },
   { id: 'excavator', x: 0, h: 1, steps: [['h', 0, 'dig1'], ['h', 1, 'dig2'], ['x', 232, 'dig3']] },
+  { id: 'fishbackhoe', x: 300, h: 1, steps: [['x', 109, 'rock1'], ['h', 0, 'rock2']], joints: FINE.joints },
   { id: 'combine', x: 0, h: 1, steps: [['h', 0, 'cut1'], ['x', 345, 'cut2']] },
 ];
 
@@ -247,6 +248,8 @@ const TXT = {
   dig3: { es: '¡Lleva la arena al camión!', fr: 'Porte le sable au camion !', en: 'Take the sand to the truck!' },
   cut1: { es: '¡Baja el molinete!', fr: 'Baisse le rabatteur !', en: 'Lower the reel!' },
   cut2: { es: '¡Adelante, corta el trigo!', fr: 'En avant, coupe le blé !', en: 'Go ahead, cut the wheat!' },
+  rock1: { es: '¡Marcha atrás, hasta la roca!', fr: "Marche arrière, jusqu'au rocher !", en: 'Go backwards to the rock!' },
+  rock2: { es: '¡Baja el martillo y rompe la roca!', fr: 'Baisse le marteau et casse le rocher !', en: 'Lower the hammer and break the rock!' },
   // sound quiz
   listen: { es: '¿Qué suena?', fr: 'Quel est ce bruit ?', en: "What's that sound?" },
   // colouring
@@ -345,6 +348,8 @@ const PARTS = {
   water: { es: 'el agua', fr: "l'eau", en: 'water' },
   hay: { es: 'la paja', fr: 'la paille', en: 'straw' },
   sand: { es: 'la arena', fr: 'le sable', en: 'sand' },
+  breaker: { es: 'el martillo', fr: 'le marteau', en: 'hammer' },
+  legs: { es: 'las patas', fr: 'les pieds', en: 'legs', pl: true },
   suspension: { es: 'la suspensión', fr: 'la suspension', en: 'suspension' },
 };
 
@@ -470,6 +475,29 @@ const VEHICLES = [
       G('loader', P('M262 158 L336 188 L330 204 L256 174 Z', '#f5b800') + C(262, 166, 6, '#555') +
         P('M316 162 L388 168 L392 246 L334 246 Q312 222 316 162 Z', '#9ea4ab') + P('M326 172 L380 176 L382 236 L340 236 Q324 218 326 172 Z', '#f5b800')) +
       G('wheel', W(138, 222, 44, '#333333') + W(272, 230, 36, '#333333')),
+  },
+  {
+    id: 'fishbackhoe', cat: 'work', mine: true, sound: 'breaker', fine: FINE.fishbackhoe,
+    name: { es: 'la retroexcavadora del pescado', fr: 'la tractopelle du poisson', en: 'fish harbour digger' },
+    use: {
+      es: 'La retroexcavadora del pescado trabaja en el puerto de Taliarte, en Gran Canaria. ¡Con su martillo rompe las rocas: taca, taca, taca!',
+      fr: 'La tractopelle du poisson travaille au port de Taliarte, à Grande Canarie. Avec son marteau, elle casse les rochers : tac, tac, tac !',
+      en: 'The fish harbour digger works in the port of Taliarte, in Gran Canaria. It breaks rocks with its hammer: tack, tack, tack!',
+    },
+    svg:
+      G('exhaust', P(FINE.trace('M1186 190 L1226 190 L1222 420 L1190 420 Z'), '#8d5a44')) +
+      G('engine', P(FINE.trace('M1160 395 L1240 404 L1335 442 L1430 580 L1430 670 L1232 672 L1130 562 Z'), '#fbb70f') + P(FINE.trace('M1205 470 L1334 548 L1332 575 L1206 496 Z'), '#e53935')) +
+      G('body', P(FINE.trace('M560 500 L735 500 L860 480 L1130 560 L1238 592 L1228 706 L740 660 L560 630 Z'), '#3f4246')) +
+      G('cabin', P(FINE.trace('M836 162 L1160 176 L1184 392 L1152 572 L1062 562 L1006 474 L752 500 L764 420 Z'), '#3f4246') + P(FINE.trace('M788 180 L806 146 L1130 154 L1174 190 L846 172 Z'), '#fbb70f')) +
+      G('window', P(FINE.trace('M852 182 L950 184 L934 424 L780 432 Z'), GLASS) + P(FINE.trace('M994 190 L1134 200 L1152 402 L1122 526 L1062 530 L964 430 Z'), GLASS)) +
+      G('cabin', P(FINE.trace('M1140 186 L1184 190 L1180 226 L1144 222 Z'), '#ffe066')) +
+      G('loader', P(FINE.trace('M1706 636 L1748 634 L1794 852 L1640 852 L1586 812 L1690 660 Z'), '#9a7458') + P(FINE.trace('M1322 432 L1360 432 L1470 580 L1612 764 L1584 806 L1500 748 L1440 620 L1350 580 Z'), '#fbb70f')) +
+      G('legs', P(FINE.trace('M690 660 L728 660 L722 776 L736 812 L662 812 L692 776 Z'), '#8f6a52')) +
+      P(FINE.trace('M700 414 L760 414 L735 680 L686 680 Z'), '#fbb70f') +
+      G('breaker', P(FINE.trace('M74 660 L108 660 L104 706 L89 746 L76 706 Z'), '#9ea4ab') + P(FINE.trace('M4 512 L96 470 L186 506 L170 546 L122 560 L106 678 L70 684 L38 644 Z'), '#7c6757')) +
+      G('boom', P(FINE.trace('M330 150 L410 130 L446 196 L586 372 L596 424 L556 486 L588 610 L546 636 L506 610 L452 430 L362 236 Z'), '#fbb70f') + P(FINE.trace('M410 288 L456 266 L518 414 L472 442 Z'), '#ffffff')) +
+      G('arm', P(FINE.trace('M334 34 L352 20 L438 60 L436 92 L402 178 L234 470 L186 526 L162 502 L172 462 L142 426 L108 474 L106 396 L152 386 L186 430 L262 190 Z'), '#fbb70f') + C(82, 126, 5, '#555')) +
+      G('wheel', W(201.1, 234.5, 34.7, '#fbb70f') + W(305.1, 244.9, 24.9, '#fbb70f')),
   },
   {
     id: 'redtractor', cat: 'work', mine: true, sound: 'engine',

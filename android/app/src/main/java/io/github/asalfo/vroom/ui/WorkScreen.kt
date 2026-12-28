@@ -56,6 +56,7 @@ import io.github.asalfo.vroom.cap
 import io.github.asalfo.vroom.data.JobDef
 import io.github.asalfo.vroom.data.Vehicle
 import io.github.asalfo.vroom.draw.PartFx
+import io.github.asalfo.vroom.draw.VehicleArt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -109,8 +110,11 @@ private class WorkGame(val app: AppState, val scope: CoroutineScope, val def: Jo
     var step by mutableIntStateOf(0)
     var count by mutableIntStateOf(0)
     var phase by mutableStateOf(Phase.PLAY)
-    /** While pouring, 0..1. */
+    /** How far the pouring, or the way back, has got: 0..1. */
     var p by mutableFloatStateOf(0f)
+    /** Seconds, for what moves all the time (the boat). */
+    var time by mutableFloatStateOf(0f)
+    private val breaks = def.id == "fishbackhoe"
     var showWin by mutableStateOf(false)
     var heldX = 0
     var heldH = 0
@@ -135,6 +139,7 @@ private class WorkGame(val app: AppState, val scope: CoroutineScope, val def: Jo
     }
 
     fun frame(dt: Float) {
+        if (breaks) time += dt
         if (phase != Phase.PLAY || (heldX == 0 && heldH == 0)) return
         if (heldX > 0) sound("engine", 2500) else if (heldX < 0) sound("beep", 1500)
         if (heldH != 0) sound("hum", 2500)
@@ -156,7 +161,12 @@ private class WorkGame(val app: AppState, val scope: CoroutineScope, val def: Jo
         phase = Phase.POUR
         p = 0f
         scope.launch {
-            Animatable(0f).animateTo(1f, tween(if (def.id == "combine") 300 else 1300, easing = LinearEasing)) { p = value }
+            var split = false
+            if (breaks) app.sounds.play("breaker")
+            Animatable(0f).animateTo(1f, tween(if (breaks) 3000 else if (def.id == "combine") 300 else 1300, easing = LinearEasing)) {
+                p = value
+                if (breaks && value > 0.6f && !split) { split = true; app.sounds.play("splash") }
+            }
             count++
             app.sounds.play("pop"); app.addStar(); app.sayBravo()
             p = 0f
@@ -164,7 +174,13 @@ private class WorkGame(val app: AppState, val scope: CoroutineScope, val def: Jo
                 phase = Phase.BACK
                 val x0 = x
                 val h0 = h
-                Animatable(0f).animateTo(1f, tween(1600, easing = LinearEasing)) { x = x0 + (def.x - x0) * value; h = h0 + (def.h - h0) * value }
+                Animatable(0f).animateTo(1f, tween(1600, easing = LinearEasing)) {
+                    // the digger first lifts its hammer and its legs, then drives
+                    p = value
+                    x = x0 + (def.x - x0) * if (breaks) max(0f, (value - 0.45f) / 0.55f) else value
+                    h = h0 + (def.h - h0) * if (breaks) min(1f, value / 0.45f) else value
+                }
+                p = 0f
                 step = 0
                 phase = Phase.PLAY
                 begin(queue = true)
@@ -235,6 +251,7 @@ private fun WorkRound(id: String, onReplay: () -> Unit) {
 
 @Composable
 private fun WorkSite(game: WorkGame, v: Vehicle, other: Vehicle, modifier: Modifier) {
+    val props = LocalApp.current.data.props
     Canvas(
         modifier.clip(RoundedCornerShape(24.dp)).background(Brush.verticalGradient(listOf(Color(0xFF9FDCFF), Color(0xFFE4F6FF))))
             .pointerInput(game) {
@@ -249,7 +266,7 @@ private fun WorkSite(game: WorkGame, v: Vehicle, other: Vehicle, modifier: Modif
         withTransform({
             translate((size.width - 600f * k) / 2, size.height - 460f * k)
             scale(k, k, Offset.Zero)
-        }) { drawWork(game, v, other) }
+        }) { if (game.def.id == "fishbackhoe") drawRocks(game, v, props) else drawWork(game, v, other); drawDots(game) }
     }
 }
 
@@ -356,9 +373,92 @@ private fun DrawScope.drawWork(g: WorkGame, v: Vehicle, other: Vehicle) {
             vehicle(v, g.x) { if (it == "reel") PartFx(dy = -34f * g.h) else null }
         }
     }
+}
+
+/** How many times it's done. */
+private fun DrawScope.drawDots(g: WorkGame) {
     for (k in 0 until TIMES) {
         val at = Offset(260f + k * 40f, 30f)
         drawCircle(if (k < g.count) Green else Color.White, 13f, at)
         drawCircle(Dark, 13f, at, style = Stroke(3f))
+    }
+}
+
+/** [p] turned around [c], from [c]. */
+private fun turned(p: Offset, c: Offset, degrees: Float): Offset {
+    val r = degrees * PI.toFloat() / 180f
+    val d = p - c
+    return Offset(d.x * cos(r) - d.y * sin(r), d.x * sin(r) + d.y * cos(r))
+}
+
+/** The digger with a hammer breaks rocks in the harbour, and every time a (bigger) fish jumps out of the sea. */
+private fun DrawScope.drawRocks(g: WorkGame, v: Vehicle, props: Map<String, VehicleArt>) {
+    fun put(name: String, x: Float, y: Float, degrees: Float = 0f, size: Float = 1f, fx: (String) -> PartFx? = { null }) =
+        withTransform({ translate(x, y); rotate(degrees, Offset.Zero); scale(size, size, Offset.Zero) }) { props.getValue(name).drawRaw(this, fx = fx) }
+
+    val p = g.p
+    val pour = g.phase == Phase.POUR
+    val back = g.phase == Phase.BACK
+    val hit = pour && p < 0.6f
+    val apart = if (pour && !hit) (p - 0.6f) / 0.4f else 0f // the rock falls apart
+    val pi = PI.toFloat()
+
+    // sea: the boat rocks, the fish jumps
+    drawCircle(Color(0xFFFFD94A), 34f, Offset(60f, 60f))
+    put("harbour", 0f, 0f)
+    put("boat", 520f, 372f + sin(g.time * 1.6f) * 3f, sin(g.time * 1.1f) * 2.5f)
+    if (apart > 0f) put("fish", 372f + 88f * apart, 412f - 4 * 205f * apart * (1 - apart), -65f + 130f * apart, 0.9f + g.count * 0.35f)
+    put("quay", 0f, 0f)
+
+    // broken stones: they hop aside to leave room for the next rock
+    for (i in 0 until g.count) {
+        val go = if (i != g.count - 1) 1f else if (back) min(1f, p * 2.2f) else if (g.phase == Phase.WON) 0f else 1f
+        put("stones", 100f + (floatArrayOf(24f, 172f, 100f)[i] - 100f) * go, F - sin(go * pi) * 50f)
+    }
+    // the rock, its cracks and its two halves; the next one drops from above
+    val fall = if (back) ((p - 0.5f) / 0.35f).coerceIn(0f, 1f) else 1f
+    if (g.phase != Phase.WON && fall > 0f) put("rock", 100f, F - 300f * (1 - fall * fall)) {
+        when (it) {
+            "a" -> PartFx(dx = -16f * apart, degrees = -24f * apart, pivot = Offset(-44f, 0f))
+            "b" -> PartFx(dx = 14f * apart, degrees = 24f * apart, pivot = Offset(44f, 0f))
+            else -> PartFx(hidden = !(hit && p > 0.08f + (it[1] - '1') * 0.17f))
+        }
+    }
+
+    // the arm bends like a real one: boom, arm and hammer, each around its joint. First the legs come down
+    val foot = g.def.joints.getValue("foot")
+    val elbow = g.def.joints.getValue("elbow")
+    val pin = g.def.joints.getValue("pin")
+    val k = min(1f, g.h * 2)
+    val boom = 6f * k
+    val arm = 38f + 20f * k
+    val elbowAt = foot + turned(elbow, foot, boom)
+    val knock = if (hit) p * 16f - abs(sin(g.time * 32f)) * 5f else if (pour) 10f else 0f
+    val pinAt = elbowAt + turned(pin, elbow, arm) + Offset(0f, knock)
+    val shake = if (hit) sin(p * 400f) * 0.9f else 0f
+    withTransform({ translate(0f, shake) }) {
+        vehicle(v, g.x) {
+            when (it) {
+                "boom" -> PartFx(degrees = boom, pivot = foot)
+                "arm" -> PartFx(degrees = arm, pivot = elbow, dx = elbowAt.x - elbow.x, dy = elbowAt.y - elbow.y)
+                "breaker" -> PartFx(degrees = 12f * k, pivot = pin, dx = pinAt.x - pin.x, dy = pinAt.y - pin.y)
+                "legs" -> PartFx(dy = -14f * max(0f, g.h * 2 - 1))
+                else -> null
+            }
+        }
+    }
+
+    // splashes, chips and dust
+    if (apart > 0f) for ((sx, s0) in listOf(372f to 0f, 460f to 0.72f)) for (i in 0..6) {
+        val s = (apart - s0) / 0.28f
+        if (s > 0f && s < 1f) drawCircle(Color(0xFFE8F8FF), 4.5f - 2.5f * s, Offset(sx + (i - 3) * 13f * s, 400f - sin(s * pi) * (52f - abs(i - 3) * 9f)))
+    }
+    if (hit) for (i in 0..8) {
+        val s = (p * 7 + i / 9f) % 1f
+        drawCircle(if (i % 2 == 1) Color(0xFF8D8982) else Color(0xFFC9C6C0), 2f + i % 3, Offset(102f + (i / 4f - 1) * 74f * s, 376f - sin(s * pi) * (26f + (i % 3) * 16f) + 26f * s))
+    }
+    if (pour) for (i in 0..5) {
+        val s = if (hit) (p * 4 + i / 6f) % 1f else apart
+        drawCircle(Color(0xFFD8D2C6).copy(alpha = (1 - s) * 0.5f), 7f + 17f * s, Offset(100f + (i - 2.5f) * (12f + 14f * s), 402f - 26f * s * (1 + (i % 2) * 0.5f)))
     }
 }

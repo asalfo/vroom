@@ -1,7 +1,7 @@
 // Records every sound from js/sound.js into a WAV file for the Android app:
 //   android/app/src/main/res/raw/snd_<name>.wav
 // Uses headless Chrome (OfflineAudioContext), so the app sounds exactly like the website.
-// Run after changing js/sound.js:  node tools/render-sounds.mjs
+// Run after changing js/sound.js:  node tools/render-sounds.mjs   (or only some: … breaker splash)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
@@ -14,7 +14,8 @@ mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 const page = await browser.newPage();
 await page.setContent('<html></html>');
-const names = await page.evaluate(`${soundJs}; Sound.names`);
+const only = process.argv.slice(2);
+const names = (await page.evaluate(`${soundJs}; Sound.names`)).filter((n) => !only.length || only.includes(n));
 
 for (const name of names) {
   const b64 = await page.evaluate(async ({ src, name, RATE, MAX_SECONDS }) => {

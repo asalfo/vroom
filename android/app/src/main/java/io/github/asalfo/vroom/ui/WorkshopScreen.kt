@@ -160,7 +160,7 @@ private val NOT_IN_GARAGE = setOf("train", "tram", "metro", "snowplow") // rails
 // parts that can break and be swapped in the big repair (not the whole body)
 private val BREAKABLE = setOf(
     "wheel", "engine", "exhaust", "bucket", "hook", "ladder", "hose", "siren", "window", "door", "headlight", "bin",
-    "sign", "seat", "handlebar", "pedals", "reel", "pipe", "forks", "roller", "blade", "loader", "suspension", "drum",
+    "sign", "seat", "handlebar", "pedals", "reel", "pipe", "forks", "roller", "blade", "loader", "suspension", "drum", "breaker", "legs",
 )
 
 private fun newJob(app: AppState, number: Int, last: String?): Job {

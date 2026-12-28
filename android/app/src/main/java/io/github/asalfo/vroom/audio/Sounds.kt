@@ -35,7 +35,7 @@ class Sounds(context: Context) {
     companion object {
         val NAMES = listOf(
             "engine", "siren", "police", "horn", "moto", "train", "plane", "heli", "boat", "beep", "rocket", "clank", "pump", "scrub", "glug",
-            "bell", "music", "sonar", "hum", "burner", "ring", "whoosh", "monster", "pop", "win", "oops",
+            "bell", "music", "sonar", "hum", "burner", "ring", "whoosh", "monster", "pop", "win", "oops", "breaker", "splash",
         )
     }
 }

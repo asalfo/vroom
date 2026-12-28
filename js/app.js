@@ -1196,12 +1196,14 @@ function work(id) {
   let from = x;
   const held = { x: 0, h: 0 }, lastSound = {};
   const pic = (veh, cls) => `<g class="${cls}">${svgOf(veh).replace('<svg ', '<svg width="240" height="180" style="overflow:visible" ')}</g>`;
+  const prop = (k) => `<g data-prop="${k}">${fineSvg({ id: 'prop:' + k, fine: FINE.props[k] })}</g>`; // js/fine.js
   const ground = { dumptruck: '#b98d5a', excavator: '#b98d5a' }[id] || '#a9b85a';
   const still = { // what never moves, behind the vehicle
     tractortrailer: `<g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"><path d="M430 410 V280 L515 215 L600 280 V410 Z" fill="#c0392b"/><path d="M420 286 L515 210 L610 286" fill="none" stroke="#fff" stroke-width="9"/><rect x="468" y="318" width="94" height="92" fill="#5a2a20"/></g>`,
     dumptruck: `<path d="M20 408 H140 L128 452 H32 Z" fill="#5f3f22"/>`,
     excavator: pic(byId('dumptruck'), 'other'),
     combine: '',
+    fishbackhoe: ['harbour', 'boat', 'fish', 'quay', 'stones', 'stones', 'stones', 'rock'].map((k) => prop(k)).join(''),
   }[id];
   app.className = 'screen job';
   app.innerHTML = `${topbar(true)}
@@ -1222,6 +1224,7 @@ function work(id) {
   const part = (n, g = truck) => g.querySelector(`[data-part=${n}]`);
   if (id === 'excavator') $('.other').setAttribute('transform', `translate(372 ${F - 162})`);
   part('hay')?.remove();
+  const props = (k) => [...site.querySelectorAll(`[data-prop=${k}]`)];
   site.querySelectorAll('.part').forEach((g) => { g.style.transformBox = 'view-box'; g.style.transformOrigin = '0 0'; }); // turn around points of the picture
   const cur = () => def.steps[step];
   const text = () => t(cur()[2]);
@@ -1261,6 +1264,45 @@ function work(id) {
       const full = Math.max(0.01, (count + (phase === 'pour' ? p : 0)) / TIMES);
       part('sand', $('.other')).setAttribute('transform', `translate(0 100) scale(1 ${full}) translate(0 -100)`);
     },
+    fishbackhoe() { // breaks rocks in the harbour, and every time a (bigger) fish jumps out of the sea
+      const put = (g, tx, ty, deg = 0, sc = 1) => g.setAttribute('transform', `translate(${tx} ${ty}) rotate(${deg}) scale(${sc})`);
+      const show = (g, on) => (g.style.display = on ? '' : 'none');
+      const now = performance.now() / 1000, pour = phase === 'pour', back = phase === 'back', hit = pour && p < 0.6;
+      const apart = pour && !hit ? (p - 0.6) / 0.4 : 0; // the rock falls apart
+      // the arm bends like a real one: boom, arm and hammer, each around its joint. First the legs come down
+      const { foot, elbow, pin, tip } = def.joints, k = Math.min(1, h * 2);
+      const turn = ([px, py], [cx, cy], deg) => { const r = (deg * Math.PI) / 180, dx = px - cx, dy = py - cy; return [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r)]; };
+      const b = 6 * k, a = 38 + 20 * k, c = 12 * k;
+      const e1 = turn(elbow, foot, b).map((v, i) => v + foot[i]), p1 = turn(pin, elbow, a).map((v, i) => v + e1[i]);
+      p1[1] += hit ? p * 16 + Math.abs(Math.sin(now * 32)) * -5 : pour ? 10 : 0;
+      part('boom').setAttribute('transform', `rotate(${b} ${foot})`);
+      part('arm').setAttribute('transform', `translate(${e1}) rotate(${a}) translate(${-elbow[0]} ${-elbow[1]})`);
+      part('breaker').setAttribute('transform', `translate(${p1}) rotate(${c}) translate(${-pin[0]} ${-pin[1]})`);
+      part('legs').setAttribute('transform', `translate(0 ${-14 * Math.max(0, h * 2 - 1)})`);
+      // the rock, its cracks and its two halves; the next one drops from above
+      const rock = props('rock')[0], fall = back ? Math.min(1, Math.max(0, (p - 0.5) / 0.35)) : 1;
+      show(rock, phase !== 'won' && (!back || fall > 0));
+      put(rock, 100, F - 300 * (1 - fall * fall));
+      part('a', rock).setAttribute('transform', `translate(${-16 * apart} 0) rotate(${-24 * apart} -44 0)`);
+      part('b', rock).setAttribute('transform', `translate(${14 * apart} 0) rotate(${24 * apart} 44 0)`);
+      ['c1', 'c2', 'c3'].forEach((n, i) => show(part(n, rock), hit && p > 0.08 + i * 0.17));
+      // broken stones: they hop aside to leave room for the next rock
+      props('stones').forEach((g, i) => {
+        const go = i === count - 1 ? (back ? Math.min(1, p * 2.2) : phase === 'won' ? 0 : 1) : 1;
+        show(g, i < count);
+        put(g, 100 + ([24, 172, 100][i] - 100) * go, F - Math.sin(go * Math.PI) * 50);
+      });
+      // sea: the boat rocks, the fish jumps
+      put(props('boat')[0], 520, 372 + Math.sin(now * 1.6) * 3, Math.sin(now * 1.1) * 2.5);
+      const fish = props('fish')[0];
+      show(fish, apart > 0);
+      put(fish, 372 + 88 * apart, 412 - 4 * 205 * apart * (1 - apart), -65 + 130 * apart, 0.9 + count * 0.35);
+      let f = '';
+      if (apart) for (const [sx, s0] of [[372, 0], [460, 0.72]]) for (let i = 0; i < 7; i++) { const s = (apart - s0) / 0.28; if (s > 0 && s < 1) f += `<circle cx="${sx + (i - 3) * 13 * s}" cy="${400 - Math.sin(s * Math.PI) * (52 - Math.abs(i - 3) * 9)}" r="${4.5 - 2.5 * s}" fill="#e8f8ff"/>`; }
+      if (hit) for (let i = 0; i < 9; i++) { const s = (p * 7 + i / 9) % 1, d = i / 4 - 1; f += `<circle cx="${102 + d * 74 * s}" cy="${376 - Math.sin(s * Math.PI) * (26 + (i % 3) * 16) + 26 * s}" r="${2 + (i % 3)}" fill="${i % 2 ? '#8d8982' : '#c9c6c0'}"/>`; }
+      if (pour) for (let i = 0; i < 6; i++) { const s = hit ? (p * 4 + i / 6) % 1 : apart; f += `<circle cx="${100 + (i - 2.5) * (12 + 14 * s)}" cy="${402 - 26 * s * (1 + (i % 2) * 0.5)}" r="${7 + 17 * s}" fill="#d8d2c6" opacity="${((1 - s) * 0.5).toFixed(2)}"/>`; }
+      front.innerHTML = f;
+    },
     combine() {
       part('reel').setAttribute('transform', `translate(0 ${-34 * h})`);
       let b = '';
@@ -1272,7 +1314,8 @@ function work(id) {
     },
   };
   function draw() {
-    truck.setAttribute('transform', `translate(${x} ${F - 162})`);
+    const shake = id === 'fishbackhoe' && phase === 'pour' && p < 0.6 ? Math.sin(p * 400) * 0.9 : 0;
+    truck.setAttribute('transform', `translate(${x} ${F - 162 + shake})`);
     scenes[id]();
     $('.dots').innerHTML = [...Array(TIMES)].map((_, k) => `<circle cx="${260 + k * 40}" cy="30" r="13" fill="${k < count ? '#4bb543' : '#fff'}" stroke="#2b2b2b" stroke-width="3"/>`).join('');
     const n = phase === 'play' ? cur()[0] + Math.sign(cur()[1] - from) : '';
@@ -1301,15 +1344,22 @@ function work(id) {
   };
   async function finish() {
     phase = 'pour'; p = 0;
-    if (!(await glide(id === 'combine' ? 300 : 1300, (f) => (p = f)))) return;
+    const breaks = id === 'fishbackhoe';
+    let split = false;
+    if (breaks) Sound.play('breaker');
+    if (!(await glide(breaks ? 3000 : id === 'combine' ? 300 : 1300, (f) => { p = f; if (breaks && f > 0.6 && !split) { split = true; Sound.play('splash'); } }))) return;
     count++;
     Sound.play('pop'); addStar(); sayBravo();
     phase = 'back'; p = 0;
     const [x0, h0] = [x, h];
     if (count < TIMES) {
-      const ok = await glide(1600, (f) => { x = x0 + (def.x - x0) * f; h = h0 + (def.h - h0) * f; });
+      const ok = await glide(1600, (f) => {
+        // the digger first lifts its hammer and its legs, then drives
+        const fx = breaks ? Math.max(0, (f - 0.45) / 0.55) : f, fh = breaks ? Math.min(1, f / 0.45) : f;
+        p = f; x = x0 + (def.x - x0) * fx; h = h0 + (def.h - h0) * fh;
+      });
       if (!ok) return;
-      phase = 'play'; step = 0;
+      phase = 'play'; step = 0; p = 0;
       begin(true);
       return;
     }
@@ -1383,7 +1433,7 @@ let shopRun = 0;
 
 // parts that can break and be swapped in the big repair (not the whole body)
 const BREAKABLE = ['wheel', 'engine', 'exhaust', 'bucket', 'hook', 'ladder', 'hose', 'siren', 'window', 'door', 'headlight', 'bin',
-  'sign', 'seat', 'handlebar', 'pedals', 'reel', 'pipe', 'forks', 'roller', 'blade', 'loader', 'suspension', 'drum'];
+  'sign', 'seat', 'handlebar', 'pedals', 'reel', 'pipe', 'forks', 'roller', 'blade', 'loader', 'suspension', 'drum', 'breaker', 'legs'];
 
 /** A button that says something when tapped and can be dragged (a copy of [icon] follows the finger). */
 function draggable(el, { icon, onTap, onStart, onMove, onDrop }) {

@@ -239,6 +239,29 @@ const Sound = (() => {
       const o = osc('triangle', 330, g); o.frequency.linearRampToValueAtTime(220, t + 0.3);
       o.start(t); o.stop(t + 0.35);
     },
+    breaker() { // rock breaker: TAKATAKATAKA, metal on stone
+      const t = ac().currentTime;
+      for (let i = 0; i < 17; i++) {
+        const s = t + i * 0.105, g = out(0);
+        g.gain.setValueAtTime(0.0001, s);
+        g.gain.exponentialRampToValueAtTime(0.5, s + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, s + 0.09);
+        noise(filter('bandpass', 1500 + (i % 3) * 250, g), 0.09).start(s);
+        const o = osc('square', 150, filter('lowpass', 900, g));
+        o.frequency.exponentialRampToValueAtTime(55, s + 0.07);
+        o.start(s); o.stop(s + 0.09);
+      }
+    },
+    splash() { // a rock falls apart, then a fish jumps: crack… splash
+      const t = ac().currentTime;
+      const g = out(0); fade(g, t, 0.35, 0.5); noise(filter('lowpass', 700, g), 0.35).start(t);
+      [[0.3, 0.45], [1.05, 0.6]].forEach(([s, d]) => {
+        const w = out(0); fade(w, t + s, d, 0.3);
+        const bp = filter('bandpass', 1000, w); bp.Q.value = 0.6;
+        bp.frequency.setValueAtTime(700, t + s); bp.frequency.exponentialRampToValueAtTime(3200, t + s + d);
+        noise(bp, d).start(t + s);
+      });
+    },
     // ---- workshop tools ----
     clank() { // wrench tightening a bolt: ratchet clicks, then a metal "clang"
       const t = ac().currentTime;

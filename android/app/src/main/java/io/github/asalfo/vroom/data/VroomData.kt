@@ -2,6 +2,7 @@ package io.github.asalfo.vroom.data
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.asalfo.vroom.draw.VehicleArt
@@ -80,7 +81,11 @@ class Vehicle(
 }
 
 /** A job of "Let's work": [x], [h] = where the vehicle and its moving part start; one step after another, three times. */
-class JobDef(val id: String, val x: Float, val h: Float, val steps: List<JobStep>)
+class JobDef(
+    val id: String, val x: Float, val h: Float, val steps: List<JobStep>,
+    /** Where the arm of the machine bends (picture coordinates), if the job moves it. */
+    val joints: Map<String, Offset> = emptyMap(),
+)
 class JobStep(val drive: Boolean, val to: Float, val key: String)
 
 class PartInfo(val name: L10n, val plural: Boolean)
@@ -99,6 +104,8 @@ class VroomData(
     /** Groups of vehicles that look alike (for the pairs game). */
     val lookalikes: List<List<String>>,
     val jobs: List<JobDef>,
+    /** Things in the scenes of the jobs (a rock, a boat…), drawn around their own (0, 0). */
+    val props: Map<String, VehicleArt>,
     vehicles: List<Vehicle>,
 ) {
     /** The drawn vehicles, then the ones made from photos. */
@@ -138,8 +145,11 @@ class VroomData(
                 json.getJSONArray("jobs").objects().map { j ->
                     JobDef(j.getString("id"), j.f("x"), j.f("h"), j.getJSONArray("steps").let { a ->
                         List(a.length()) { i -> a.getJSONArray(i).let { s -> JobStep(s.getString(0) == "x", s.getDouble(1).toFloat(), s.getString(2)) } }
-                    })
+                    }, j.optJSONObject("joints")?.let { o ->
+                        o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { Offset(it.getDouble(0).toFloat(), it.getDouble(1).toFloat()) } }
+                    } ?: emptyMap())
                 },
+                json.getJSONObject("props").let { o -> o.keys().asSequence().associateWith { VehicleArt(o.getJSONArray(it).objects().map(::shape), fine = true) } },
                 vehicles,
             )
         }
